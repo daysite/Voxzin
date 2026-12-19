@@ -58,15 +58,22 @@ function create(options) {
       if (
         !text ||
         options.words.some((w) => text.toLowerCase().includes(w)) ||
-        Date.now() - (seen.get(key) || 0) < 12000
+        (kind !== "gift" && Date.now() - (seen.get(key) || 0) < 12000)
       )
         return;
       seen.set(key, Date.now());
       if (seen.size > 300) seen.delete(seen.keys().next().value);
       events.unshift({ kind, text, n: ++count });
       events.splice(20);
-      if (queue.length >= 5) return;
-      queue.push(text);
+      if (kind === "gift") {
+        const index = queue.findIndex((item) => !item.gift);
+        if (index < 0 && queue.length >= 5) return;
+        queue.splice(index < 0 ? queue.length : index, 0, { text, gift: true });
+        if (queue.length > 5) queue.pop();
+      } else {
+        if (queue.length >= 5) return;
+        queue.push({ text });
+      }
       return true;
     },
     detach() {
@@ -127,7 +134,7 @@ function create(options) {
         if (!busy && !next && queue.length) {
           busy = true;
           const request = {
-            text: queue.shift(),
+            text: queue.shift().text,
             pitch: options.pitch,
             speed: options.speed,
           };
@@ -176,7 +183,7 @@ function create(options) {
       ff.stdout.pipe(res);
       if (!s.started) {
         s.started = true;
-        queue.push("Voxzin. Audio activado.");
+        queue.push({ text: "Voxzin. Audio activado." });
         if (options.demo) {
           const sample = () => s.add(...demo[index++ % demo.length]);
           sample();

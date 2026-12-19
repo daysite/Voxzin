@@ -11,7 +11,7 @@ const names = {
   like: "Me gusta",
 };
 const settings = JSON.parse(localStorage.getItem("prefs") || "{}");
-for (const id of ["user", "host", "voice", "pitch", "rate", "volume", "words"])
+for (const id of ["user", "voice", "pitch", "rate", "volume", "words"])
   if (settings[id] != null) $(id).value = settings[id];
 const sample = new Audio();
 let previewRequest, previewURL;
@@ -47,28 +47,25 @@ $("sample").onclick = async () => {
     $("sample").textContent = "Reintentar muestra";
   }
 };
-// Una compilación normal usa el mismo origen. Vercel puede fijar la API o pedirla en pantalla.
-const remote = typeof VOXZIN_REMOTE === "undefined" ? null : VOXZIN_REMOTE;
-const manual = native || remote === "";
-$("server").hidden = !manual;
-if (!manual) $("host").value = "";
+// El servidor Node sirve la web en su propio origen. Capacitor y Vercel usan la API pública.
+const publicAPI = "https://rocker-stunner-reprocess.ngrok-free.dev";
+const remote =
+  typeof VOXZIN_REMOTE === "undefined"
+    ? native
+      ? publicAPI
+      : ""
+    : VOXZIN_REMOTE || publicAPI;
 for (const [kind, label] of Object.entries(names)) {
   const row = document.createElement("label"),
     box = document.createElement("input");
   box.type = "checkbox";
   box.value = kind;
   box.checked = (settings.kinds || ["chat", "follow", "gift"]).includes(kind);
-  row.textContent = label;
+  row.textContent = kind === "gift" ? "🎁 Regalos · voz y aviso" : label;
   row.append(box);
   $("kinds").append(row);
 }
-for (let n = 0; n < 44; n++) {
-  const bar = document.createElement("i");
-  bar.style.height =
-    10 + 80 * Math.sin(n * 0.24) ** 2 * Math.cos(n * 0.7) ** 2 + "%";
-  bar.style.animationDelay = -n * 0.13 + "s";
-  $("wave").append(bar);
-}
+
 $("help").onclick = () => document.querySelector("dialog").showModal();
 $("close").onclick = () => document.querySelector("dialog").close();
 let session = "",
@@ -83,18 +80,30 @@ $("volume").oninput = () => {
   if (native && session) radio.volume({ value: volume() });
 };
 $("volume").oninput();
+let giftTimer;
+function showGift(text) {
+  clearTimeout(giftTimer);
+  $("giftText").textContent = text;
+  $("alert").hidden = false;
+  giftTimer = setTimeout(() => ($("alert").hidden = true), 6000);
+}
 function display(events) {
   const count = events[0]?.n || 0;
   if (latest === count) return;
+  const gifts = events.filter((e) => e.kind === "gift" && e.n > latest);
+  if (gifts.length)
+    showGift(
+      gifts[0].text +
+        (gifts.length > 1 ? " · +" + (gifts.length - 1) + " más" : ""),
+    );
   latest = count;
   $("total").textContent = count;
-  $("feed").textContent = count
-    ? ""
-    : "Aquí aparecerán los eventos seleccionados cuando conectes tu LIVE o pruebes la demo.";
+  $("feed").textContent = count ? "" : "Aquí verás el chat y los regalos.";
   for (const e of events) {
     const row = document.createElement("div"),
       label = document.createElement("b");
-    label.textContent = names[e.kind];
+    row.className = e.kind;
+    label.textContent = e.kind === "gift" ? "🎁 Regalo" : names[e.kind];
     row.append(label, e.text);
     $("feed").append(row);
   }
@@ -159,11 +168,12 @@ async function play() {
 function controls(active) {
   $("prefs").disabled = document.querySelector("form fieldset").disabled =
     active;
-  $("start").textContent = active ? "■　Detener" : "▶　Conectar LIVE";
+  $("start").textContent = active ? "■　Detener" : "Conectar LIVE";
   $("demo").textContent = active ? "Reanudar" : "Probar demo";
 }
 function stop(message = "Sin conectar") {
   const url = session;
+  $("alert").hidden = true;
   session = "";
   clearTimeout(timer);
   clearTimeout(retry);
@@ -188,23 +198,23 @@ async function start(demo) {
   $("voiceNotice").hidden = true;
   if (!validVoice()) return;
   const user = $("user").value.trim().replace(/^@/, "");
-  const host = $("host").value.trim().replace(/\/$/, "");
-  if (manual && !/^https:\/\/[\w.-]+(:\d+)?$/.test(host))
-    return status("Indica un servidor HTTPS válido");
   if (!demo && !/^[\w.]{1,24}$/.test(user))
     return status("Revisa el usuario de TikTok");
   const kinds = [...document.querySelectorAll("#kinds input:checked")].map(
     (box) => box.value,
   );
   if (!kinds.length) return status("Selecciona al menos un evento");
-  if (
-    !/^\S{1,24}$/.test($("command").value) ||
-    ["level", "top", "cost", "initial"].some(
-      (id) => !$(id).value || !$(id).checkValidity(),
-    )
-  ) {
-    $("rules").open = true;
-    return status("Revisa el comando y los valores de puntos y niveles");
+  const invalid = ["command", "level", "top", "cost", "initial"]
+    .map($)
+    .find((input) =>
+      input.id === "command"
+        ? !/^\S{1,24}$/.test(input.value)
+        : !input.value || !input.checkValidity(),
+    );
+  if (invalid) {
+    invalid.closest("details").open = true;
+    invalid.focus();
+    return status("Revisa el valor seleccionado");
   }
   const options = {
     user,
@@ -218,13 +228,13 @@ async function start(demo) {
   };
   localStorage.setItem(
     "prefs",
-    JSON.stringify({ ...options, host, volume: $("volume").value }),
+    JSON.stringify({ ...options, volume: $("volume").value }),
   );
   $("start").disabled = $("demo").disabled = true;
   status("Conectando…");
   display([]);
   try {
-    const base = (manual ? host : remote || "") + "/sessions";
+    const base = remote + "/sessions";
     const response = await fetch(base, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -265,9 +275,16 @@ document.querySelector("form").onsubmit = (e) => {
 $("demo").onclick = () => start(true);
 
 function validVoice() {
-  return ["rate", "pitch"].every(
-    (id) => $(id).value !== "" && $(id).reportValidity(),
-  );
+  for (const id of ["rate", "pitch"]) {
+    const input = $(id);
+    if (!input.value || !input.checkValidity()) {
+      input.closest("details").open = true;
+      input.focus();
+      status("Revisa la velocidad y el tono");
+      return false;
+    }
+  }
+  return true;
 }
 $("tryVoice").onclick = async () => {
   if (previewRequest || !sample.paused) return endSample();
@@ -275,17 +292,12 @@ $("tryVoice").onclick = async () => {
   if (!text || !validVoice())
     return ($("testStatus").textContent =
       "Revisa la frase, el tono y la velocidad.");
-  const host = manual
-    ? $("host").value.trim().replace(/\/$/, "")
-    : remote || "";
-  if (manual && !/^https:\/\/[\w.-]+(:\d+)?$/.test(host))
-    return status("Indica un servidor HTTPS válido");
   endSample();
   const controller = (previewRequest = new AbortController());
   $("tryVoice").textContent = "■ Cancelar";
   $("testStatus").textContent = "Generando voz…";
   try {
-    const r = await fetch(host + "/preview", {
+    const r = await fetch(remote + "/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),

@@ -26,61 +26,94 @@
       </p>
       <p>
         El servidor procesa comentarios públicos en memoria. No introduzcas
-        contraseñas. En móvil usa solo la dirección HTTPS de un servidor de
-        confianza.
+        contraseñas. Activa Regalos para ver y escuchar quién te envía cada
+        regalo.
       </p>
     </dialog>
-    <h1>Estudio LIVE</h1>
-    <p>Convierte tu chat de TikTok en voz, en tiempo real.</p>
     <div class="layout">
-      <div>
-        <section class="hero">
-          <div id="wave" aria-hidden="true"></div>
+      <section class="hero">
+        <div class="heading">
+          <h1>TikTok LIVE</h1>
           <div id="status" role="status">Sin conectar</div>
-          <h2>Tu directo tiene voz</h2>
-          <form>
-            <fieldset>
-              <label id="server" hidden
-                >Servidor HTTPS<input
-                  id="host"
-                  type="url"
-                  placeholder="https://tu-servidor.com"
-              /></label>
-              <label
-                >Usuario de TikTok<input
-                  id="user"
-                  placeholder="@tuusuario"
-                  maxlength="25"
-                  autocapitalize="off"
-                  autocomplete="off"
-              /></label>
-              <label id="accessLabel" hidden
-                >Clave de acceso de Voxzin<input
-                  type="password"
-                  id="access"
-                  autocomplete="off"
-              /></label>
-            </fieldset>
-            <div class="actions">
-              <button id="start">▶　Conectar LIVE</button
-              ><button type="button" id="demo">Probar demo</button>
-            </div>
-          </form>
-          <div id="audioState" role="status"></div>
-        </section>
-        <section>
-          <h2>Actividad <small id="total">0</small></h2>
-          <div id="feed"></div>
-        </section>
-      </div>
+        </div>
+        <form>
+          <fieldset>
+            <label
+              >Tu usuario de TikTok<input
+                id="user"
+                placeholder="@tuusuario"
+                maxlength="25"
+                autocapitalize="off"
+                autocomplete="off"
+            /></label>
+            <label id="accessLabel" hidden
+              >Clave de acceso de Voxzin<input
+                type="password"
+                id="access"
+                autocomplete="off"
+            /></label>
+          </fieldset>
+          <div class="actions">
+            <button id="start">Conectar LIVE</button
+            ><button type="button" id="demo">Probar demo</button>
+          </div>
+        </form>
+        <div id="audioState" role="status"></div>
+      </section>
+      <section class="activity">
+        <h2>Actividad <small id="total">0</small></h2>
+        <div id="feed"></div>
+      </section>
       <section class="panel">
-        <h2>Preferencias</h2>
+        <h2>Lectura en voz alta</h2>
         <fieldset id="prefs">
-          <legend>Leer en voz alta</legend>
           <div id="kinds"></div>
+          <details>
+            <summary>Voz, velocidad y tono</summary>
+            <label
+              >Voz del lector<select id="voice">
+                <option value="dave">Masculina · Español (España)</option>
+                <option value="peru">Alex · Español (Perú) · Azure</option>
+                <option value="claude">Claude · México</option>
+                <option value="daniela">Daniela · Argentina</option>
+                <option value="classic">Clásica · Sintética</option>
+              </select></label
+            >
+            <button type="button" id="sample">▶ Escuchar muestra</button>
+            <small id="voiceNotice" hidden role="status"></small>
+            <p id="privacy" hidden>
+              Alex requiere Azure Speech. Al probar o conectar, Microsoft
+              recibirá el texto que se va a leer. Puede generar cargos.
+            </p>
+            <label
+              >Velocidad (%)<input
+                id="rate"
+                type="number"
+                value="100"
+                min="60"
+                max="160"
+            /></label>
+            <label
+              >Tono<input id="pitch" type="number" min="0" max="100" value="50"
+            /></label>
+            <label
+              >Probador de voz<input
+                id="testText"
+                value="¡Hola! Bienvenidos al directo."
+                maxlength="140"
+            /></label>
+            <button type="button" id="tryVoice">▶ Reproducir</button>
+            <p id="testStatus" role="status"></p>
+            <div id="testLog"></div>
+            <label
+              >Silenciar palabras<input
+                id="words"
+                placeholder="Separa con comas"
+                maxlength="180"
+            /></label>
+          </details>
           <details id="rules">
-            <summary>Filtros y puntos del chat</summary>
-            <h3>Usuarios permitidos</h3>
+            <summary>Usuarios permitidos</summary>
             <div id="groups"></div>
             <p>
               Desactiva Todos para filtrar. Basta con cumplir una categoría. Los
@@ -108,7 +141,9 @@
                 maxlength="600"
                 placeholder="@ana, @luis"
             /></label>
-            <h3>Tipos de comentarios</h3>
+          </details>
+          <details>
+            <summary>Tipos de comentarios</summary>
             <label
               >Leer<select id="mode">
                 <option value="any">Cualquier comentario</option>
@@ -120,7 +155,9 @@
             <label
               >Comando<input id="command" value="!tts" maxlength="24"
             /></label>
-            <h3>Puntos por lectura</h3>
+          </details>
+          <details>
+            <summary>Puntos por lectura</summary>
             <label
               >Modo<select id="paid">
                 <option value="no">Gratis</option>
@@ -148,47 +185,6 @@
               comentario. No afecta a los avisos.
             </p>
           </details>
-          <label
-            >Voz del lector<select id="voice">
-              <option value="dave">Masculina · Español (España)</option>
-              <option value="peru">Alex · Español (Perú) · Azure</option>
-              <option value="claude">Claude · México</option>
-              <option value="daniela">Daniela · Argentina</option>
-              <option value="classic">Clásica · Sintética</option>
-            </select></label
-          >
-          <button type="button" id="sample">▶ Escuchar muestra</button>
-          <small id="voiceNotice" hidden role="status"></small>
-          <p id="privacy" hidden>
-            Alex requiere Azure Speech. Al probar o conectar, Microsoft recibirá
-            el texto que se va a leer. Puede generar cargos.
-          </p>
-          <label
-            >Velocidad (%)<input
-              id="rate"
-              type="number"
-              value="100"
-              min="60"
-              max="160"
-          /></label>
-          <label
-            >Tono<input id="pitch" type="number" min="0" max="100" value="50"
-          /></label>
-          <label
-            >Probador de voz<input
-              id="testText"
-              value="This is a test!"
-              maxlength="140"
-          /></label>
-          <button type="button" id="tryVoice">▶ Reproducir</button>
-          <p id="testStatus" role="status"></p>
-          <div id="testLog"></div>
-          <label
-            >Silenciar palabras<input
-              id="words"
-              placeholder="Separa con comas"
-              maxlength="180"
-          /></label>
         </fieldset>
         <label
           >Volumen <output>100%</output
@@ -197,6 +193,10 @@
         <p>Para cambiar los filtros, detén la sesión.</p>
       </section>
     </div>
+    <aside id="alert" hidden role="status">
+      <strong>🎁 Nuevo regalo</strong>
+      <div id="giftText"></div>
+    </aside>
     <footer>
       Usa auriculares · La reproducción en segundo plano depende del dispositivo
       y de TikTok.

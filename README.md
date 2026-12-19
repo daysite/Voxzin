@@ -32,7 +32,7 @@ Para conectar los móviles, despliega el Dockerfile en un servicio web con HTTPS
 
 ## 2. Instalar las aplicaciones
 
-En ambas, introduce el origen HTTPS del paso anterior en **Servidor HTTPS**. El primer uso requiere conexión. Tras editar la interfaz ejecuta `npm run sync` para actualizar las dos aplicaciones.
+Ambas apps usan el origen HTTPS definido en `publicAPI` de `client.js`. Revisa el dominio antes de compilar. Para conectar escribe tu usuario de TikTok con o sin @. El primer uso requiere conexión. Tras editar la interfaz ejecuta `npm run sync` para actualizar las dos aplicaciones.
 
 ### Android
 

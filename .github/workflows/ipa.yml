@@ -23,14 +23,20 @@ jobs:
           xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/voxzin" CODE_SIGNING_ALLOWED=NO build
+      - name: Verificar el binario y los recursos
+        run: |
+          set -euo pipefail
+          trap 'echo "::error::Falló la comprobación en la línea $LINENO del script de validación"' ERR
           mkdir Payload
           cp -R "$RUNNER_TEMP/voxzin/Build/Products/Release-iphoneos/App.app" Payload/
           app=Payload/App.app
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.voxzin.live
-          test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
-          lipo -verify_arch arm64 "$app/App"
+          xcrun vtool -show-build "$app/App" | grep -E "platform +IOS$"
+          lipo -archs "$app/App" | grep -w arm64
           test -s "$app/public/app.js"
           test -s "$app/public/index.html"
+      - name: Crear el IPA
+        run: |
           zip -qry Voxzin.ipa Payload
           unzip -tq Voxzin.ipa
           shasum -a 256 Voxzin.ipa > Voxzin.ipa.sha256

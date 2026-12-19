@@ -1,3 +1,4 @@
+import { render } from "./neural.js";
 import http from "node:http";
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
@@ -16,6 +17,8 @@ const assets = new Map(
     "index.html": "text/html",
     "app.js": "text/javascript",
     "style.css": "text/css",
+    "claude.mp3": "audio/mpeg",
+    "daniela.mp3": "audio/mpeg",
     "mark.svg": "image/svg+xml",
   }).map(([name, type]) => ["/" + name, [type, readFileSync("web/" + name)]]),
 );
@@ -38,6 +41,7 @@ function create(options) {
   const s = {
     user: options.user,
     state: "Demo",
+    voice: options.voice,
     events,
     queue,
     add(kind, raw) {
@@ -105,26 +109,43 @@ function create(options) {
         { stdio: ["pipe", "pipe", "inherit"] },
       );
       const worker = new Worker(new URL("./voice.js", import.meta.url));
-      let pcm = Buffer.alloc(0),
+      let next = null,
+        pcm = Buffer.alloc(0),
         busy = false,
         done = false;
       const silent = Buffer.alloc(4410);
       const tick = setInterval(() => {
         if (ff.stdin.writableNeedDrain) return;
-        if (!busy && !pcm.length && queue.length) {
+        if (!pcm.length && next) {
+          pcm = next;
+          next = null;
+        }
+        if (!busy && !next && queue.length) {
           busy = true;
-          worker.postMessage({
+          const request = {
             text: queue.shift(),
             pitch: options.pitch,
             speed: options.speed,
-          });
+          };
+          render(s.voice, request)
+            .catch(() => null)
+            .then((data) => {
+              if (done) return;
+              if (data) {
+                next = data;
+                busy = false;
+              } else {
+                s.voice = "classic";
+                worker.postMessage(request);
+              }
+            });
         }
         ff.stdin.write(pcm.length ? pcm.subarray(0, 4410) : silent);
         pcm = pcm.subarray(4410);
       }, 100);
       worker.on("message", (data) => {
         busy = false;
-        if (data) pcm = Buffer.from(data);
+        if (data) next = Buffer.from(data);
       });
       function end() {
         if (done) return;
@@ -219,6 +240,9 @@ export const server = http
           .map((x) => x.trim())
           .filter(Boolean);
         o.speed = [140, 175, 210].includes(o.speed) ? o.speed : 175;
+        o.voice = ["claude", "daniela", "classic"].includes(o.voice)
+          ? o.voice
+          : "classic";
         o.pitch = [35, 50, 70].includes(o.pitch) ? o.pitch : 50;
         if (rooms.size >= Number(process.env.MAX_SESSIONS || 8))
           return reply(429);
@@ -236,7 +260,7 @@ export const server = http
     }
     if (req.method !== "GET") return reply(405);
     if (file === "radio.mp3") return s.play(res);
-    reply(200, { state: s.state, events: s.events });
+    reply(200, { state: s.state, voice: s.voice, events: s.events });
   })
   .listen(port, process.env.NGROK_AUTHTOKEN ? "127.0.0.1" : "0.0.0.0", () =>
     console.log("Voxzin activo en el puerto", port),

@@ -4,3 +4,4 @@ ios/
 node_modules/
 dist/
 web/app.js
+.voices/

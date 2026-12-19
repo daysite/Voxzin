@@ -59,3 +59,22 @@ En Android e iOS instala una compilación que incluya el nuevo campo de clave. I
 - **La demo funciona, el LIVE no**. Comprueba que el usuario esté en directo y que el proveedor permita TikTok y Euler Stream. La biblioteca no oficial puede sufrir restricciones externas.
 
 Esta configuración está pensada para una beta privada. Una clave compartida no sustituye cuentas, cuotas por usuario ni protección contra abuso. Si se filtra, cámbiala y reinicia el servidor.
+
+## Actualizar la beta a las voces neuronales
+
+Conserva la instancia anterior y su archivo .env. Para una actualización aislada, detén la instancia, descarga el ZIP de GitHub, súbelo a Files y descomprímelo en la raíz. Verifica que el nuevo package.json quede en Voxzin-main y que .env siga en la raíz. Si esa carpeta ya existe usa otra carpeta nueva y cambia el nombre en el comando. Con actualización automática desactivada usa este arranque:
+
+```sh
+cd Voxzin-main && npm ci --include=dev && npm run ptero:subdir
+```
+
+Para volver a la versión anterior recupera el comando original. Para instalaciones en la raíz con .env junto a package.json sigue usando npm run ptero.
+
+Los modelos se descargan desde los [lanzamientos de sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) y se verifican por SHA-256. El primer inicio requiere unos 183 MB de descarga de modelos y espacio temporal de extracción. Conserva .voices para reutilizarlos. Se comparte un proceso por voz y se libera tras 90 segundos sin frases. Usa Linux x64 con glibc y prueba la latencia en tu CPU. Si el hosting bloquea las descargas o falla el motor, la web indica que se usa la voz clásica. Las muestras del panel están pregrabadas y funcionan incluso antes de actualizar el servidor. Usa Probar demo para comprobar la generación real.
+
+### Créditos de voz
+
+Muestras sintetizadas en Voxzin con [Piper](https://huggingface.co/rhasspy/piper-voices) y sherpa-onnx, convertidas a MP3. Cada modelo incluye su MODEL_CARD en .voices. No se envían los textos a una API de voz externa.
+
+- Claude, México, es_MX-claude-high. La ficha cita [HirCoir](https://huggingface.co/spaces/HirCoir/Piper-TTS-Spanish) y [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) para los datos.
+- Daniela, Argentina, es_AR-daniela-high. Entrenamiento de [larcanio](https://huggingface.co/larcanio/piper-voices) con [OpenSLR 61](https://www.openslr.org/61/), datos bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La muestra de Daniela se comparte bajo CC BY-SA 4.0.

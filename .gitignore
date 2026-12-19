@@ -5,3 +5,4 @@ node_modules/
 web/app.js
 dist/
 .vercel/
+.voices/

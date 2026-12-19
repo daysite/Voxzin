@@ -152,3 +152,31 @@ test("Pterodactyl permite el origen configurado y exige clave para abrir sesione
     204,
   );
 });
+
+test(
+  "Las voces neuronales instaladas generan audio PCM sin usar el respaldo",
+  { timeout: 60000 },
+  async (t) => {
+    const { installed } = await import("./models.js");
+    if (!installed("claude") || !installed("daniela"))
+      return t.skip("Instala los modelos con npm run voices");
+    for (const key of ["claude", "daniela"]) {
+      const child = spawn(process.execPath, ["synthesize.js", key], {
+        serialization: "advanced",
+        stdio: ["ignore", "ignore", "inherit", "ipc"],
+      });
+      t.after(() => child.kill());
+      const result = new Promise((resolve, reject) => {
+        child.once("message", resolve);
+        child.once("error", reject);
+        child.once("exit", () =>
+          reject(Error("Terminó el sintetizador " + key)),
+        );
+      });
+      child.send({ id: 1, text: "Hola, gracias por seguirme.", speed: 175 });
+      const { pcm } = await result;
+      child.kill();
+      assert.ok(pcm?.length > 10000 && pcm.some((x) => x !== 0));
+    }
+  },
+);

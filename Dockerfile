@@ -4,9 +4,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --include=dev
 COPY web web
-COPY client.js server.js live.js voice.js ./
-RUN npm run build && npm prune --omit=dev
-RUN chmod 644 package.json *.js web/*
+COPY client.js server.js live.js voice.js models.js install-voices.js neural.js synthesize.js ./
+RUN node install-voices.js && npm run build && npm prune --omit=dev
+RUN chown -R node:node .voices && chmod 644 package.json *.js web/*
 USER node
 EXPOSE 3000
 CMD ["node","server.js"]

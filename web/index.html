@@ -79,6 +79,15 @@
           <legend>Leer en voz alta</legend>
           <div id="kinds"></div>
           <label
+            >Voz del lector<select id="voice">
+              <option value="claude">Claude · México</option>
+              <option value="daniela">Daniela · Argentina</option>
+              <option value="classic">Clásica · Sintética</option>
+            </select></label
+          >
+          <button type="button" id="sample">▶ Escuchar muestra</button>
+          <small id="voiceNotice" hidden role="status"></small>
+          <label id="pitchLabel" hidden
             >Tono de voz<select id="pitch">
               <option value="50">Natural</option>
               <option value="35">Grave</option>

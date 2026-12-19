@@ -1,7 +1,7 @@
 # Voxzin · Tu directo tiene voz
 
 **Para Vercel y Pterodactyl sin comprar dominio, sigue [la guía de despliegue protegido](DEPLOY.md).**
-Beta para escuchar comentarios públicos de TikTok LIVE, seguidores, regalos, entradas y me gusta. La web y las aplicaciones Capacitor comparten el panel en español. Cada sesión tiene una cola, filtros y una emisión MP3 propia. El servidor genera la voz española con meSpeak y codifica el audio con FFmpeg. El lector sigue en el servidor aunque la interfaz pase a segundo plano.
+Beta para escuchar comentarios públicos de TikTok LIVE, seguidores, regalos, entradas y me gusta. La web y las aplicaciones Capacitor comparten el panel en español. Cada sesión tiene una cola, filtros y una emisión MP3 propia. El servidor genera voces en español con Piper mediante sherpa-onnx o con meSpeak como alternativa y codifica el audio con FFmpeg. El lector sigue en el servidor aunque la interfaz pase a segundo plano.
 
 **Antes de invitar a otros creadores**, prueba el audio en cada móvil real. TikTok puede tomar el control del sonido al abrir la cámara o iniciar un directo. El lector está pensado para que lo oigas tú con auriculares. No mezcla su salida con el micrófono del LIVE.
 

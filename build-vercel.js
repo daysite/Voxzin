@@ -4,7 +4,13 @@ const api = (process.env.VOXZIN_API_URL || "").trim().replace(/\/$/, "");
 if (api && (!api.startsWith("https://") || new URL(api).origin !== api))
   throw new Error("VOXZIN_API_URL requiere un origen HTTPS sin ruta");
 await mkdir("dist", { recursive: true });
-for (const file of ["index.html", "mark.svg", "style.css"])
+for (const file of [
+  "index.html",
+  "mark.svg",
+  "claude.mp3",
+  "daniela.mp3",
+  "style.css",
+])
   await copyFile("web/" + file, "dist/" + file);
 await build({
   entryPoints: ["client.js"],

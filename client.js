@@ -11,8 +11,34 @@ const names = {
   like: "Me gusta",
 };
 const settings = JSON.parse(localStorage.getItem("prefs") || "{}");
-for (const id of ["user", "host", "pitch", "speed", "volume", "words"])
+for (const id of ["user", "host", "voice", "pitch", "speed", "volume", "words"])
   if (settings[id] != null) $(id).value = settings[id];
+const sample = new Audio();
+function endSample() {
+  sample.pause();
+  $("sample").textContent = "▶ Escuchar muestra";
+}
+function updateVoice() {
+  endSample();
+  $("pitchLabel").hidden = $("voice").value !== "classic";
+  $("sample").hidden = $("voice").value === "classic";
+  $("voiceNotice").hidden = true;
+}
+$("voice").onchange = updateVoice;
+updateVoice();
+sample.onended = endSample;
+$("sample").onclick = async () => {
+  if (!sample.paused) return endSample();
+  sample.src = $("voice").value + ".mp3";
+  sample.volume = volume();
+  $("sample").textContent = "■ Detener muestra";
+  try {
+    await sample.play();
+  } catch {
+    endSample();
+    $("sample").textContent = "Reintentar muestra";
+  }
+};
 // Una compilación normal usa el mismo origen. Vercel puede fijar la API o pedirla en pantalla.
 const remote = typeof VOXZIN_REMOTE === "undefined" ? null : VOXZIN_REMOTE;
 const manual = native || remote === "";
@@ -45,7 +71,7 @@ let session = "",
 const volume = () => Number($("volume").value) / 100;
 $("volume").oninput = () => {
   document.querySelector("output").textContent = $("volume").value + "%";
-  audio.volume = volume();
+  audio.volume = sample.volume = volume();
   if (native && session) radio.volume({ value: volume() });
 };
 $("volume").oninput();
@@ -79,6 +105,14 @@ async function poll(url) {
     const data = await response.json();
     if (session !== url) return;
     status(data.state);
+    if (
+      $("voice").value !== "classic" &&
+      (!data.voice || data.voice === "classic")
+    ) {
+      $("voiceNotice").hidden = false;
+      $("voiceNotice").textContent =
+        "Se está usando la voz clásica. Revisa la instalación de voces en Pterodactyl.";
+    }
     display(data.events);
   } catch {
     if (session === url) status("Servidor sin respuesta");
@@ -145,6 +179,8 @@ async function start(demo) {
     clearTimeout(retry);
     return play().catch(() => sound("No se pudo reanudar"));
   }
+  endSample();
+  $("voiceNotice").hidden = true;
   const user = $("user").value.trim().replace(/^@/, "");
   const host = $("host").value.trim().replace(/\/$/, "");
   if (manual && !/^https:\/\/[\w.-]+(:\d+)?$/.test(host))
@@ -159,6 +195,7 @@ async function start(demo) {
     user,
     kinds,
     demo,
+    voice: $("voice").value,
     pitch: +$("pitch").value,
     speed: +$("speed").value,
     words: $("words").value,

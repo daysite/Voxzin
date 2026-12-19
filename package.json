@@ -7,16 +7,22 @@
     "test": "node --test",
     "sync": "npm run build && cap sync",
     "build": "esbuild client.js --bundle --outfile=web/app.js",
-    "prestart": "npm run build",
+    "prestart": "npm run build && npm run voices",
     "build:vercel": "node build-vercel.js",
-    "ptero": "npm run build && node --env-file-if-exists=.env pterodactyl.js"
+    "ptero": "npm run build && node --env-file-if-exists=.env pterodactyl.js",
+    "voices": "node install-voices.js",
+    "preptero": "npm run voices",
+    "ptero:subdir": "npm run build && npm run voices && node --env-file=../.env pterodactyl.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
     "@capacitor/ios": "^7.6.11",
     "mespeak": "^2.0.2",
-    "tiktok-live-connector": "^2.6.0"
+    "sherpa-onnx-node": "1.13.8",
+    "tar": "^8.1.10",
+    "tiktok-live-connector": "^2.6.0",
+    "unbzip2-stream": "^1.4.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",

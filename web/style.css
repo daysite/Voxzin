@@ -281,3 +281,14 @@ footer {
 [hidden] {
   display: none !important;
 }
+#sample {
+  width: 100%;
+  margin: 0 0 16px;
+  color: #cbbaff;
+}
+#voiceNotice {
+  display: block;
+  line-height: 1.5;
+  letter-spacing: 0;
+  margin-bottom: 14px;
+}

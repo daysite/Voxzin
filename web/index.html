@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>Voxzin · Estudio LIVE</title
+  ><link rel="icon" href="mark.svg" /><link rel="stylesheet" href="style.css" />
+  <script defer src="app.js"></script>
+  <header>
+    <img src="mark.svg" width="36" alt="" />Voxzin <small>BETA</small
+    ><button id="help">ⓘ Guía rápida</button>
+  </header>
+  <main>
+    <dialog>
+      <button id="close">Cerrar</button>
+      <h2>Antes de transmitir</h2>
+      <p>
+        Prueba la demo con auriculares. Cambia a TikTok y comprueba si sigues
+        oyendo las frases. Para leer mensajes reales inicia tu LIVE y conecta el
+        usuario desde aquí.
+      </p>
+      <p>
+        El audio es para ti. TikTok o tu móvil pueden interrumpirlo. Si se
+        corta, vuelve y reconecta. La integración es independiente de TikTok y
+        puede fallar.
+      </p>
+      <p>
+        El servidor procesa comentarios públicos en memoria. No introduzcas
+        contraseñas. En móvil usa solo la dirección HTTPS de un servidor de
+        confianza.
+      </p>
+    </dialog>
+    <h1>Estudio LIVE</h1>
+    <p>Convierte tu chat de TikTok en voz, en tiempo real.</p>
+    <div class="layout">
+      <div>
+        <section class="hero">
+          <div id="wave" aria-hidden="true"></div>
+          <div id="status" role="status">Sin conectar</div>
+          <h2>Tu directo tiene voz</h2>
+          <form>
+            <fieldset>
+              <label id="server" hidden
+                >Servidor HTTPS<input
+                  id="host"
+                  type="url"
+                  placeholder="https://tu-servidor.com"
+              /></label>
+              <label
+                >Usuario de TikTok<input
+                  id="user"
+                  placeholder="@tuusuario"
+                  maxlength="25"
+                  autocapitalize="off"
+                  autocomplete="off"
+              /></label>
+            </fieldset>
+            <div class="actions">
+              <button id="start">▶　Conectar LIVE</button
+              ><button type="button" id="demo">Probar demo</button>
+            </div>
+          </form>
+          <div id="audioState" role="status"></div>
+        </section>
+        <section>
+          <h2>Actividad <small id="total">0</small></h2>
+          <div id="feed"></div>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Preferencias</h2>
+        <fieldset id="prefs">
+          <legend>Leer en voz alta</legend>
+          <div id="kinds"></div>
+          <label
+            >Tono de voz<select id="pitch">
+              <option value="50">Natural</option>
+              <option value="35">Grave</option>
+              <option value="70">Agudo</option>
+            </select></label
+          >
+          <label
+            >Velocidad<select id="speed">
+              <option value="175">Normal</option>
+              <option value="140">Pausada</option>
+              <option value="210">Rápida</option>
+            </select></label
+          >
+          <label
+            >Silenciar palabras<input
+              id="words"
+              placeholder="Separa con comas"
+              maxlength="180"
+          /></label>
+        </fieldset>
+        <label
+          >Volumen <output>80%</output
+          ><input type="range" id="volume" value="80" aria-label="Volumen"
+        /></label>
+        <p>Para cambiar los filtros, detén la sesión.</p>
+      </section>
+    </div>
+    <footer>
+      Usa auriculares · La reproducción en segundo plano depende del dispositivo
+      y de TikTok.
+    </footer>
+  </main>
+</html>

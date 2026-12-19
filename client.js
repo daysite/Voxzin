@@ -1,0 +1,199 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
+const $ = (id) => document.getElementById(id);
+const native = Capacitor.isNativePlatform();
+const radio = native && registerPlugin("Radio");
+const audio = new Audio();
+const names = {
+  chat: "Comentarios",
+  follow: "Seguidores",
+  gift: "Regalos",
+  member: "Bienvenidas",
+  like: "Me gusta",
+};
+const settings = JSON.parse(localStorage.getItem("prefs") || "{}");
+for (const id of ["user", "host", "pitch", "speed", "volume", "words"])
+  if (settings[id] != null) $(id).value = settings[id];
+$("server").hidden = !native;
+for (const [kind, label] of Object.entries(names)) {
+  const row = document.createElement("label"),
+    box = document.createElement("input");
+  box.type = "checkbox";
+  box.value = kind;
+  box.checked = (settings.kinds || ["chat", "follow", "gift"]).includes(kind);
+  row.textContent = label;
+  row.append(box);
+  $("kinds").append(row);
+}
+for (let n = 0; n < 44; n++) {
+  const bar = document.createElement("i");
+  bar.style.height =
+    10 + 80 * Math.sin(n * 0.24) ** 2 * Math.cos(n * 0.7) ** 2 + "%";
+  bar.style.animationDelay = -n * 0.13 + "s";
+  $("wave").append(bar);
+}
+$("help").onclick = () => document.querySelector("dialog").showModal();
+$("close").onclick = () => document.querySelector("dialog").close();
+let session = "",
+  timer,
+  latest = -1,
+  attempt = 0,
+  retry;
+const volume = () => Number($("volume").value) / 100;
+$("volume").oninput = () => {
+  document.querySelector("output").textContent = $("volume").value + "%";
+  audio.volume = volume();
+  if (native && session) radio.volume({ value: volume() });
+};
+$("volume").oninput();
+function display(events) {
+  const count = events[0]?.n || 0;
+  if (latest === count) return;
+  latest = count;
+  $("total").textContent = count;
+  $("feed").textContent = count
+    ? ""
+    : "Aquí aparecerán los eventos seleccionados cuando conectes tu LIVE o pruebes la demo.";
+  for (const e of events) {
+    const row = document.createElement("div"),
+      label = document.createElement("b");
+    label.textContent = names[e.kind];
+    row.append(label, e.text);
+    $("feed").append(row);
+  }
+}
+display([]);
+function status(msg) {
+  $("status").textContent = msg;
+}
+async function poll(url) {
+  if (session !== url) return;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (session !== url) return;
+    if (response.status === 404)
+      return stop("Sesión caducada. Vuelve a conectar.");
+    const data = await response.json();
+    if (session !== url) return;
+    status(data.state);
+    display(data.events);
+  } catch {
+    if (session === url) status("Servidor sin respuesta");
+  }
+  if (session === url) timer = setTimeout(() => poll(url), 2000);
+}
+function sound(msg) {
+  $("audioState").textContent = msg;
+  document.body.classList.toggle("playing", msg === "Audio activo");
+}
+if (native)
+  radio.addListener("state", (e) => {
+    if (session) sound(e.message);
+  });
+audio.onplaying = () => {
+  attempt = 0;
+  sound("Audio activo");
+};
+audio.onpause = () => {
+  if (session) sound("Audio pausado · pulsa reanudar");
+};
+audio.onwaiting = () => sound("Cargando audio…");
+audio.onerror = audio.onended = () => {
+  if (!session) return;
+  clearTimeout(retry);
+  sound("Audio interrumpido · reconectando");
+  retry = setTimeout(
+    () => play().catch(() => sound("Pulsa reanudar")),
+    Math.min(15000, 1500 * 2 ** attempt++),
+  );
+};
+async function play() {
+  if (!session) return;
+  const url = session + "/radio.mp3";
+  if (native) return radio.play({ url, value: volume() });
+  audio.src = url;
+  await audio.play();
+}
+function controls(active) {
+  $("prefs").disabled = document.querySelector("form fieldset").disabled =
+    active;
+  $("start").textContent = active ? "■　Detener" : "▶　Conectar LIVE";
+  $("demo").textContent = active ? "Reanudar" : "Probar demo";
+}
+function stop(message = "Sin conectar") {
+  const url = session;
+  session = "";
+  clearTimeout(timer);
+  clearTimeout(retry);
+  if (native) radio.stop().catch(() => {});
+  else {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  }
+  if (url) fetch(url, { method: "DELETE" }).catch(() => {});
+  controls(false);
+  sound("");
+  status(message);
+}
+async function start(demo) {
+  if (session) {
+    if (!demo) return stop();
+    clearTimeout(retry);
+    return play().catch(() => sound("No se pudo reanudar"));
+  }
+  const user = $("user").value.trim().replace(/^@/, "");
+  const host = $("host").value.trim().replace(/\/$/, "");
+  if (native && !/^https:\/\/[\w.-]+(:\d+)?$/.test(host))
+    return status("Indica un servidor HTTPS válido");
+  if (!demo && !/^[\w.]{1,24}$/.test(user))
+    return status("Revisa el usuario de TikTok");
+  const kinds = [...document.querySelectorAll("input:checked")].map(
+    (box) => box.value,
+  );
+  if (!kinds.length) return status("Selecciona al menos un evento");
+  const options = {
+    user,
+    kinds,
+    demo,
+    pitch: +$("pitch").value,
+    speed: +$("speed").value,
+    words: $("words").value,
+  };
+  localStorage.setItem(
+    "prefs",
+    JSON.stringify({ ...options, host, volume: $("volume").value }),
+  );
+  $("start").disabled = $("demo").disabled = true;
+  status("Conectando…");
+  display([]);
+  try {
+    const base = (native ? host : "") + "/sessions";
+    const response = await fetch(base, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(options),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok)
+      return status(
+        response.status === 429
+          ? "Servidor lleno · intenta más tarde"
+          : "Revisa tus datos",
+      );
+    session = base + "/" + (await response.json()).id;
+    controls(true);
+    poll(session);
+    sound("Cargando audio…");
+    await play();
+  } catch {
+    if (session) sound("Pulsa reanudar para activar el audio");
+    else status("No se pudo conectar al servidor");
+  } finally {
+    $("start").disabled = $("demo").disabled = false;
+  }
+}
+document.querySelector("form").onsubmit = (e) => {
+  e.preventDefault();
+  start(false);
+};
+$("demo").onclick = () => start(true);

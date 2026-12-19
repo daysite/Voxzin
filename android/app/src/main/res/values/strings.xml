@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Voxzin</string>
+    <string name="title_activity_main">Voxzin</string>
+    <string name="package_name">com.voxzin.live</string>
+    <string name="custom_url_scheme">com.voxzin.live</string>
+</resources>

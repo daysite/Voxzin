@@ -292,3 +292,23 @@ footer {
   letter-spacing: 0;
   margin-bottom: 14px;
 }
+#tryVoice {
+  width: 100%;
+  background: #7040e6;
+  margin-bottom: 10px;
+}
+#testLog {
+  font-size: 12px;
+  color: #aaa8bc;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+#testStatus:empty,
+#testLog:empty {
+  display: none;
+}
+#privacy,
+#testStatus {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}

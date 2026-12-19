@@ -7,6 +7,7 @@ await mkdir("dist", { recursive: true });
 for (const file of [
   "index.html",
   "mark.svg",
+  "dave.mp3",
   "claude.mp3",
   "daniela.mp3",
   "style.css",

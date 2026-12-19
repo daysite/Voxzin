@@ -70,7 +70,7 @@ cd Voxzin-main && npm ci --include=dev && npm run ptero:subdir
 
 Para volver a la versión anterior recupera el comando original. Para instalaciones en la raíz con .env junto a package.json sigue usando npm run ptero.
 
-Los modelos se descargan desde los [lanzamientos de sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) y se verifican por SHA-256. El primer inicio requiere unos 183 MB de descarga de modelos y espacio temporal de extracción. Conserva .voices para reutilizarlos. Se comparte un proceso por voz y se libera tras 90 segundos sin frases. Usa Linux x64 con glibc y prueba la latencia en tu CPU. Si el hosting bloquea las descargas o falla el motor, la web indica que se usa la voz clásica. Las muestras del panel están pregrabadas y funcionan incluso antes de actualizar el servidor. Usa Probar demo para comprobar la generación real.
+Los modelos se descargan desde los [lanzamientos de sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) y se verifican por SHA-256. El primer inicio requiere unos 250 MB de descarga de modelos y espacio temporal de extracción. Conserva .voices para reutilizarlos. Se comparte un proceso por voz y se libera tras 90 segundos sin frases. Usa Linux x64 con glibc y prueba la latencia en tu CPU. Si el hosting bloquea las descargas o falla el motor, la web indica que se usa la voz clásica. Las muestras del panel están pregrabadas y funcionan incluso antes de actualizar el servidor. Usa Probar demo para comprobar la generación real.
 
 ### Créditos de voz
 
@@ -78,3 +78,9 @@ Muestras sintetizadas en Voxzin con [Piper](https://huggingface.co/rhasspy/piper
 
 - Claude, México, es_MX-claude-high. La ficha cita [HirCoir](https://huggingface.co/spaces/HirCoir/Piper-TTS-Spanish) y [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) para los datos.
 - Daniela, Argentina, es_AR-daniela-high. Entrenamiento de [larcanio](https://huggingface.co/larcanio/piper-voices) con [OpenSLR 61](https://www.openslr.org/61/), datos bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La muestra de Daniela se comparte bajo CC BY-SA 4.0.
+
+### Perfil masculino y probador
+
+La opción masculina local usa DaveFX (España, modelo Piper es_ES-davefx-medium, datos CC0 de [Nabu Casa](https://github.com/NabuCasa/voice-datasets)). Para comparar utiliza velocidad 100, tono 50, volumen 100 y la frase «This is a test!». El probador añade «Testuser dijo» y usa el mismo motor que los comentarios. El botón de muestra reproduce una grabación fija sin conectar con el servidor. La voz local es una aproximación al ejemplo de referencia.
+
+Alex (Perú) es opcional. Requiere un recurso Azure Speech, VOXZIN_ACCESS_CODE y las variables privadas AZURE_SPEECH_REGION y AZURE_SPEECH_KEY en el .env del servidor. Reinicia después de configurarlas. Al seleccionar esta opción se envían los textos a Microsoft para generar audio y pueden aplicarse cargos. Usa las voces locales si prefieres mantener la síntesis en tu servidor. Revisa las condiciones de privacidad antes de usar un proveedor externo con el chat.

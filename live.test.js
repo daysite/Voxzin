@@ -43,7 +43,7 @@ test("Reconexión y cierre sin eventos tardíos", async (t) => {
   client.emit("chat", { comment: "nuevo" });
   s.leave();
   client.emit("chat", { comment: "tarde" });
-  assert.deepEqual(received, ["Alguien dice: nuevo"]);
+  assert.deepEqual(received, ["Alguien dijo nuevo"]);
 });
 test(
   "Sesiones independientes, filtro, audio MP3 con voz y cierre",
@@ -158,9 +158,9 @@ test(
   { timeout: 60000 },
   async (t) => {
     const { installed } = await import("./models.js");
-    if (!installed("claude") || !installed("daniela"))
+    if (!installed("dave") || !installed("claude") || !installed("daniela"))
       return t.skip("Instala los modelos con npm run voices");
-    for (const key of ["claude", "daniela"]) {
+    for (const key of ["dave", "claude", "daniela"]) {
       const child = spawn(process.execPath, ["synthesize.js", key], {
         serialization: "advanced",
         stdio: ["ignore", "ignore", "inherit", "ipc"],
@@ -180,3 +180,45 @@ test(
     }
   },
 );
+
+import { speak, settings, wav } from "./speech.js";
+test("El lector usa el formato del probador y conserva la velocidad original al 100 %", () => {
+  assert.equal(
+    phrase("chat", {
+      user: { nickname: "Testuser" },
+      comment: "This is a test!",
+    }),
+    "Testuser dijo This is a test!",
+  );
+  assert.deepEqual(settings({ voice: "dave", rate: 100, pitch: 50 }), {
+    voice: "dave",
+    speed: 175,
+    pitch: 50,
+  });
+  assert.equal(settings({ speed: 140 }).speed, 140);
+  assert.equal(settings({ rate: -1 }).speed, 175);
+});
+test("Voz peruana opcional con una respuesta de Azure simulada", async (t) => {
+  const original = { ...process.env };
+  t.after(() => {
+    process.env = original;
+  });
+  process.env.AZURE_SPEECH_REGION = "eastus";
+  process.env.AZURE_SPEECH_KEY = "testing";
+  process.env.VOXZIN_ACCESS_CODE = "local-test";
+  t.mock.method(globalThis, "fetch", async (url, req) => {
+    assert.equal(
+      url,
+      "https://eastus.tts.speech.microsoft.com/cognitiveservices/v1",
+    );
+    assert.match(req.body, /es-PE-AlexNeural/);
+    assert.match(req.body, /&lt;hola&gt; &amp;/);
+    return new Response(Buffer.alloc(48000, 12));
+  });
+  const clip = wav(
+    await speak("peru", { text: "<hola> &", speed: 175, pitch: 50 }),
+  );
+  assert.equal(clip.toString("ascii", 0, 4), "RIFF");
+  assert.equal(clip.readUInt32LE(24), 22050);
+  assert.equal(clip.length, 44144);
+});

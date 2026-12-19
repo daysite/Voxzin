@@ -80,6 +80,8 @@
           <div id="kinds"></div>
           <label
             >Voz del lector<select id="voice">
+              <option value="dave">Masculina · Español (España)</option>
+              <option value="peru">Alex · Español (Perú) · Azure</option>
               <option value="claude">Claude · México</option>
               <option value="daniela">Daniela · Argentina</option>
               <option value="classic">Clásica · Sintética</option>
@@ -87,20 +89,30 @@
           >
           <button type="button" id="sample">▶ Escuchar muestra</button>
           <small id="voiceNotice" hidden role="status"></small>
-          <label id="pitchLabel" hidden
-            >Tono de voz<select id="pitch">
-              <option value="50">Natural</option>
-              <option value="35">Grave</option>
-              <option value="70">Agudo</option>
-            </select></label
-          >
+          <p id="privacy" hidden>
+            Alex requiere Azure Speech. Al probar o conectar, Microsoft recibirá
+            el texto que se va a leer. Puede generar cargos.
+          </p>
           <label
-            >Velocidad<select id="speed">
-              <option value="175">Normal</option>
-              <option value="140">Pausada</option>
-              <option value="210">Rápida</option>
-            </select></label
-          >
+            >Velocidad (%)<input
+              id="rate"
+              type="number"
+              value="100"
+              min="60"
+              max="160"
+          /></label>
+          <label
+            >Tono<input id="pitch" type="number" min="0" max="100" value="50"
+          /></label>
+          <label
+            >Probador de voz<input
+              id="testText"
+              value="This is a test!"
+              maxlength="140"
+          /></label>
+          <button type="button" id="tryVoice">▶ Reproducir</button>
+          <p id="testStatus" role="status"></p>
+          <div id="testLog"></div>
           <label
             >Silenciar palabras<input
               id="words"
@@ -109,8 +121,8 @@
           /></label>
         </fieldset>
         <label
-          >Volumen <output>80%</output
-          ><input type="range" id="volume" value="80" aria-label="Volumen"
+          >Volumen <output>100%</output
+          ><input type="range" id="volume" value="100" aria-label="Volumen"
         /></label>
         <p>Para cambiar los filtros, detén la sesión.</p>
       </section>

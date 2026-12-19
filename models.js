@@ -1,5 +1,9 @@
 import { existsSync } from "node:fs";
 export const models = {
+  dave: {
+    name: "es_ES-davefx-medium",
+    hash: "a3f6beb54a9cb893279f72978a22f807a4d9fc9c7848157b524d5cc7b7f58b22",
+  },
   claude: {
     name: "es_MX-claude-high",
     hash: "ec33fb689c248fe64810aab564cba97babf0f506672cfd404928d46e751a4721",

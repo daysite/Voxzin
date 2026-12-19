@@ -11,17 +11,24 @@ const names = {
   like: "Me gusta",
 };
 const settings = JSON.parse(localStorage.getItem("prefs") || "{}");
-for (const id of ["user", "host", "voice", "pitch", "speed", "volume", "words"])
+for (const id of ["user", "host", "voice", "pitch", "rate", "volume", "words"])
   if (settings[id] != null) $(id).value = settings[id];
 const sample = new Audio();
+let previewRequest, previewURL;
 function endSample() {
+  previewRequest?.abort();
+  previewRequest = null;
+  if (previewURL) URL.revokeObjectURL(previewURL);
+  previewURL = null;
+  $("tryVoice").textContent = "▶ Reproducir";
+  $("testStatus").textContent = "";
   sample.pause();
   $("sample").textContent = "▶ Escuchar muestra";
 }
 function updateVoice() {
   endSample();
-  $("pitchLabel").hidden = $("voice").value !== "classic";
-  $("sample").hidden = $("voice").value === "classic";
+  $("privacy").hidden = $("voice").value !== "peru";
+  $("sample").hidden = ["classic", "peru"].includes($("voice").value);
   $("voiceNotice").hidden = true;
 }
 $("voice").onchange = updateVoice;
@@ -29,6 +36,7 @@ updateVoice();
 sample.onended = endSample;
 $("sample").onclick = async () => {
   if (!sample.paused) return endSample();
+  endSample();
   sample.src = $("voice").value + ".mp3";
   sample.volume = volume();
   $("sample").textContent = "■ Detener muestra";
@@ -105,13 +113,10 @@ async function poll(url) {
     const data = await response.json();
     if (session !== url) return;
     status(data.state);
-    if (
-      $("voice").value !== "classic" &&
-      (!data.voice || data.voice === "classic")
-    ) {
+    if ($("voice").value !== "classic" && data.voice !== $("voice").value) {
       $("voiceNotice").hidden = false;
       $("voiceNotice").textContent =
-        "Se está usando la voz clásica. Revisa la instalación de voces en Pterodactyl.";
+        "La voz seleccionada no está activa. Actualiza el servidor y comprueba las voces instaladas.";
     }
     display(data.events);
   } catch {
@@ -181,6 +186,7 @@ async function start(demo) {
   }
   endSample();
   $("voiceNotice").hidden = true;
+  if (!validVoice()) return;
   const user = $("user").value.trim().replace(/^@/, "");
   const host = $("host").value.trim().replace(/\/$/, "");
   if (manual && !/^https:\/\/[\w.-]+(:\d+)?$/.test(host))
@@ -197,7 +203,7 @@ async function start(demo) {
     demo,
     voice: $("voice").value,
     pitch: +$("pitch").value,
-    speed: +$("speed").value,
+    rate: +$("rate").value,
     words: $("words").value,
   };
   localStorage.setItem(
@@ -220,6 +226,8 @@ async function start(demo) {
       $("access").focus();
       return status("Introduce la clave de acceso de Voxzin");
     }
+    if (response.status === 503)
+      return status("Voz no configurada. Prueba la voz masculina local.");
     if (!response.ok)
       return status(
         response.status === 429
@@ -245,3 +253,70 @@ document.querySelector("form").onsubmit = (e) => {
   start(false);
 };
 $("demo").onclick = () => start(true);
+
+function validVoice() {
+  return ["rate", "pitch"].every(
+    (id) => $(id).value !== "" && $(id).reportValidity(),
+  );
+}
+$("tryVoice").onclick = async () => {
+  if (previewRequest || !sample.paused) return endSample();
+  const text = $("testText").value.trim();
+  if (!text || !validVoice())
+    return ($("testStatus").textContent =
+      "Revisa la frase, el tono y la velocidad.");
+  const host = manual
+    ? $("host").value.trim().replace(/\/$/, "")
+    : remote || "";
+  if (manual && !/^https:\/\/[\w.-]+(:\d+)?$/.test(host))
+    return status("Indica un servidor HTTPS válido");
+  endSample();
+  const controller = (previewRequest = new AbortController());
+  $("tryVoice").textContent = "■ Cancelar";
+  $("testStatus").textContent = "Generando voz…";
+  try {
+    const r = await fetch(host + "/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
+      body: JSON.stringify({
+        text,
+        voice: $("voice").value,
+        rate: +$("rate").value,
+        pitch: +$("pitch").value,
+        accessCode: $("access").value,
+      }),
+    });
+    if (r.status === 401) {
+      $("accessLabel").hidden = false;
+      $("access").focus();
+      throw Error("Introduce la clave de Voxzin y pulsa Reproducir otra vez.");
+    }
+    if (r.status === 404)
+      throw Error("Actualiza Pterodactyl para activar el probador.");
+    if (!r.ok)
+      throw Error(
+        r.status === 429
+          ? "Probador ocupado. Intenta de nuevo."
+          : "Voz no disponible. Revisa la configuración del servidor.",
+      );
+    const blob = await r.blob();
+    if (controller.signal.aborted) return;
+    previewURL = URL.createObjectURL(blob);
+    sample.src = previewURL;
+    sample.volume = volume();
+    await sample.play();
+    if (controller.signal.aborted) return;
+    $("tryVoice").textContent = "■ Detener";
+    $("testStatus").textContent = "Reproduciendo";
+    const entry = document.createElement("div");
+    entry.textContent =
+      new Date().toLocaleTimeString() + " · Testuser dijo " + text;
+    $("testLog").prepend(entry);
+    if ($("testLog").childElementCount > 3) $("testLog").lastChild.remove();
+  } catch (e) {
+    if (controller.signal.aborted) return;
+    endSample();
+    $("testStatus").textContent = e.message;
+  }
+};

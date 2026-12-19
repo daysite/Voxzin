@@ -6,7 +6,7 @@ export function phrase(type, d) {
   );
   switch (type) {
     case "chat":
-      return who + " dice: " + d.comment;
+      return who + " dijo " + d.comment;
     case "follow":
       return who + " te sigue. ¡Gracias!";
     case "gift":

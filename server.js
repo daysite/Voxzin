@@ -1,4 +1,5 @@
-import { render } from "./neural.js";
+import { speak, settings, peruEnabled, wav } from "./speech.js";
+let previews = 0;
 import http from "node:http";
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
@@ -17,13 +18,14 @@ const assets = new Map(
     "index.html": "text/html",
     "app.js": "text/javascript",
     "style.css": "text/css",
+    "dave.mp3": "audio/mpeg",
     "claude.mp3": "audio/mpeg",
     "daniela.mp3": "audio/mpeg",
     "mark.svg": "image/svg+xml",
   }).map(([name, type]) => ["/" + name, [type, readFileSync("web/" + name)]]),
 );
 const demo = [
-  ["chat", "Luna dice: Hola, ¿cómo va el directo?"],
+  ["chat", "Luna dijo Hola, ¿cómo va el directo?"],
   ["follow", "Mateo te sigue. ¡Gracias!"],
   ["gift", "Sofía envió tres rosas"],
   ["member", "Te damos la bienvenida, Dani"],
@@ -127,7 +129,10 @@ function create(options) {
             pitch: options.pitch,
             speed: options.speed,
           };
-          render(s.voice, request)
+          (s.voice === "classic"
+            ? Promise.resolve(null)
+            : speak(s.voice, request)
+          )
             .catch(() => null)
             .then((data) => {
               if (done) return;
@@ -211,7 +216,10 @@ export const server = http
       res.writeHead(200, { "Content-Type": asset[0] + "; charset=utf-8" });
       return res.end(asset[1]);
     }
-    if (path === "/sessions" && req.method === "POST") {
+    if (
+      (path === "/sessions" || path === "/preview") &&
+      req.method === "POST"
+    ) {
       if (!req.headers["content-type"]?.startsWith("application/json"))
         return reply(415);
       try {
@@ -227,6 +235,30 @@ export const server = http
         )
           return reply(401);
         delete o.accessCode;
+        Object.assign(o, settings(o));
+        if (o.voice === "peru" && !peruEnabled()) return reply(503);
+        if (path === "/preview") {
+          if (
+            typeof o.text !== "string" ||
+            !o.text.trim() ||
+            o.text.length > 140
+          )
+            return reply(400);
+          if (previews >= 2) return reply(429);
+          previews++;
+          try {
+            const pcm = await speak(o.voice, {
+              text: "Testuser dijo " + o.text.trim(),
+              pitch: o.pitch,
+              speed: o.speed,
+            });
+            if (!pcm?.length) return reply(503);
+            res.writeHead(200, { "Content-Type": "audio/wav" });
+            return res.end(wav(pcm));
+          } finally {
+            previews--;
+          }
+        }
         if (
           typeof o.user !== "string" ||
           (!o.demo && !/^[a-zA-Z0-9_.]{1,24}$/.test(o.user)) ||
@@ -239,11 +271,6 @@ export const server = http
           .split(",")
           .map((x) => x.trim())
           .filter(Boolean);
-        o.speed = [140, 175, 210].includes(o.speed) ? o.speed : 175;
-        o.voice = ["claude", "daniela", "classic"].includes(o.voice)
-          ? o.voice
-          : "classic";
-        o.pitch = [35, 50, 70].includes(o.pitch) ? o.pitch : 50;
         if (rooms.size >= Number(process.env.MAX_SESSIONS || 8))
           return reply(429);
         return reply(201, { id: create(o) });

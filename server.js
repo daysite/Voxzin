@@ -6,9 +6,10 @@ import { Worker } from "node:worker_threads";
 import { readFileSync } from "node:fs";
 import { connect } from "./live.js";
 const port = Number(process.env.SERVER_PORT || process.env.PORT || 3000);
-const ffmpeg = spawnSync("ffmpeg", ["-version"]).status === 0
-  ? "ffmpeg"
-  : createRequire(import.meta.url)("@ffmpeg-installer/ffmpeg").path;
+const ffmpeg =
+  spawnSync("ffmpeg", ["-version"]).status === 0
+    ? "ffmpeg"
+    : createRequire(import.meta.url)("@ffmpeg-installer/ffmpeg").path;
 const rooms = new Map();
 const assets = new Map(
   Object.entries({
@@ -160,10 +161,18 @@ function create(options) {
   s.detach();
   return id;
 }
-http
+export const server = http
   .createServer(async (req, res) => {
     const origin = req.headers.origin;
-    if (["capacitor://localhost", "https://localhost"].includes(origin))
+    res.setHeader("Vary", "Origin");
+    if (
+      origin &&
+      [
+        "capacitor://localhost",
+        "https://localhost",
+        process.env.WEB_ORIGIN,
+      ].includes(origin)
+    )
       res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
@@ -174,6 +183,8 @@ http
     };
     if (req.method === "OPTIONS") return reply(204);
     const path = req.url.split("?")[0];
+    if (path === "/health" && req.method === "GET")
+      return reply(200, { service: "Voxzin", ok: true });
     const asset = assets.get(path === "/" ? "/index.html" : path);
     if (asset) {
       res.writeHead(200, { "Content-Type": asset[0] + "; charset=utf-8" });
@@ -189,6 +200,12 @@ http
           if (body.length > 2048) return reply(413);
         }
         const o = JSON.parse(body);
+        if (
+          process.env.VOXZIN_ACCESS_CODE &&
+          o.accessCode !== process.env.VOXZIN_ACCESS_CODE
+        )
+          return reply(401);
+        delete o.accessCode;
         if (
           typeof o.user !== "string" ||
           (!o.demo && !/^[a-zA-Z0-9_.]{1,24}$/.test(o.user)) ||
@@ -221,6 +238,6 @@ http
     if (file === "radio.mp3") return s.play(res);
     reply(200, { state: s.state, events: s.events });
   })
-  .listen(port, "0.0.0.0", () =>
+  .listen(port, process.env.NGROK_AUTHTOKEN ? "127.0.0.1" : "0.0.0.0", () =>
     console.log("Voxzin activo en el puerto", port),
   );

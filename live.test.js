@@ -96,3 +96,59 @@ test(
     await reader.cancel();
   },
 );
+
+test("Pterodactyl permite el origen configurado y exige clave para abrir sesiones", async (t) => {
+  const origin = "https://estudio.example.com";
+  const accessCode = "example-test-only";
+  const api = "http://127.0.0.1:38919";
+  const p = spawn(process.execPath, ["pterodactyl.js"], {
+    env: {
+      ...process.env,
+      SERVER_PORT: "38919",
+      WEB_ORIGIN: origin,
+      VOXZIN_ACCESS_CODE: accessCode,
+      NGROK_AUTHTOKEN: "",
+    },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  t.after(() => p.kill());
+  for await (const line of p.stdout.iterator({ destroyOnReturn: false })) {
+    if (line.toString().includes("Voxzin activo")) break;
+  }
+  const preflight = async (origin) =>
+    fetch(api + "/sessions", {
+      method: "OPTIONS",
+      headers: { Origin: origin, "Access-Control-Request-Method": "POST" },
+    });
+  assert.equal(
+    (await preflight(origin)).headers.get("access-control-allow-origin"),
+    origin,
+  );
+  assert.equal(
+    (await preflight(origin + ".invalid")).headers.get(
+      "access-control-allow-origin",
+    ),
+    null,
+  );
+  assert.equal((await fetch(api + "/health")).status, 200);
+  const create = (code) =>
+    fetch(api + "/sessions", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user: "",
+        demo: true,
+        kinds: ["chat"],
+        accessCode: code,
+      }),
+    });
+  assert.equal((await create("")).status, 401);
+  assert.equal((await create("incorrecta")).status, 401);
+  const response = await create(accessCode);
+  assert.equal(response.status, 201);
+  const { id } = await response.json();
+  assert.equal(
+    (await fetch(api + "/sessions/" + id, { method: "DELETE" })).status,
+    204,
+  );
+});

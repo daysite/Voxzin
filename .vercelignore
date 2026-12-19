@@ -1,0 +1,6 @@
+.env*
+android/
+ios/
+node_modules/
+dist/
+web/app.js

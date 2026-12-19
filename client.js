@@ -13,7 +13,11 @@ const names = {
 const settings = JSON.parse(localStorage.getItem("prefs") || "{}");
 for (const id of ["user", "host", "pitch", "speed", "volume", "words"])
   if (settings[id] != null) $(id).value = settings[id];
-$("server").hidden = !native;
+// Una compilación normal usa el mismo origen. Vercel puede fijar la API o pedirla en pantalla.
+const remote = typeof VOXZIN_REMOTE === "undefined" ? null : VOXZIN_REMOTE;
+const manual = native || remote === "";
+$("server").hidden = !manual;
+if (!manual) $("host").value = "";
 for (const [kind, label] of Object.entries(names)) {
   const row = document.createElement("label"),
     box = document.createElement("input");
@@ -143,7 +147,7 @@ async function start(demo) {
   }
   const user = $("user").value.trim().replace(/^@/, "");
   const host = $("host").value.trim().replace(/\/$/, "");
-  if (native && !/^https:\/\/[\w.-]+(:\d+)?$/.test(host))
+  if (manual && !/^https:\/\/[\w.-]+(:\d+)?$/.test(host))
     return status("Indica un servidor HTTPS válido");
   if (!demo && !/^[\w.]{1,24}$/.test(user))
     return status("Revisa el usuario de TikTok");
@@ -167,20 +171,27 @@ async function start(demo) {
   status("Conectando…");
   display([]);
   try {
-    const base = (native ? host : "") + "/sessions";
+    const base = (manual ? host : remote || "") + "/sessions";
     const response = await fetch(base, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(options),
+      body: JSON.stringify({ ...options, accessCode: $("access").value }),
       signal: AbortSignal.timeout(10000),
     });
+    if (response.status === 401) {
+      $("accessLabel").hidden = false;
+      $("access").focus();
+      return status("Introduce la clave de acceso de Voxzin");
+    }
     if (!response.ok)
       return status(
         response.status === 429
           ? "Servidor lleno · intenta más tarde"
           : "Revisa tus datos",
       );
-    session = base + "/" + (await response.json()).id;
+    const { id } = await response.json();
+    if (!/^[a-f0-9]{48}$/.test(id)) throw new Error("Respuesta inválida");
+    session = base + "/" + id;
     controls(true);
     poll(session);
     sound("Cargando audio…");

@@ -7,7 +7,9 @@
     "test": "node --test",
     "sync": "npm run build && cap sync",
     "build": "esbuild client.js --bundle --outfile=web/app.js",
-    "prestart": "npm run build"
+    "prestart": "npm run build",
+    "build:vercel": "node build-vercel.js",
+    "ptero": "npm run build && node --env-file-if-exists=.env pterodactyl.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -19,6 +21,7 @@
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@ngrok/ngrok": "^1.8.1",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3"
   }

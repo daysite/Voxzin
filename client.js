@@ -193,13 +193,23 @@ async function start(demo) {
     return status("Indica un servidor HTTPS válido");
   if (!demo && !/^[\w.]{1,24}$/.test(user))
     return status("Revisa el usuario de TikTok");
-  const kinds = [...document.querySelectorAll("input:checked")].map(
+  const kinds = [...document.querySelectorAll("#kinds input:checked")].map(
     (box) => box.value,
   );
   if (!kinds.length) return status("Selecciona al menos un evento");
+  if (
+    !/^\S{1,24}$/.test($("command").value) ||
+    ["level", "top", "cost", "initial"].some(
+      (id) => !$(id).value || !$(id).checkValidity(),
+    )
+  ) {
+    $("rules").open = true;
+    return status("Revisa el comando y los valores de puntos y niveles");
+  }
   const options = {
     user,
     kinds,
+    rules: readRules(),
     demo,
     voice: $("voice").value,
     pitch: +$("pitch").value,
@@ -320,3 +330,49 @@ $("tryVoice").onclick = async () => {
     $("testStatus").textContent = e.message;
   }
 };
+
+const groups = {
+  all: "Todos los usuarios",
+  follow: "Seguidores",
+  sub: "Superfans / Suscriptores",
+  mod: "Moderadores",
+  team: "Miembros del equipo",
+  top: "Mejores donantes",
+  list: "Usuarios de la lista",
+};
+for (const [key, name] of Object.entries(groups)) {
+  const label = document.createElement("label"),
+    box = document.createElement("input");
+  box.type = "checkbox";
+  box.value = key;
+  box.checked = settings.rules?.groups.includes(key) ?? true;
+  label.textContent = name;
+  label.append(box);
+  $("groups").append(label);
+}
+for (const key of [
+  "level",
+  "top",
+  "list",
+  "mode",
+  "command",
+  "initial",
+  "cost",
+])
+  if (settings.rules) $(key).value = settings.rules[key];
+$("paid").value = settings.rules?.paid ? "yes" : "no";
+function readRules() {
+  return {
+    groups: [...document.querySelectorAll("#groups input:checked")].map(
+      (b) => b.value,
+    ),
+    level: +$("level").value,
+    top: +$("top").value,
+    list: $("list").value,
+    mode: $("mode").value,
+    command: $("command").value,
+    initial: +$("initial").value,
+    cost: +$("cost").value,
+    paid: $("paid").value === "yes",
+  };
+}

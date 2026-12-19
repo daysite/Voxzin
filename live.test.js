@@ -222,3 +222,65 @@ test("Voz peruana opcional con una respuesta de Azure simulada", async (t) => {
   assert.equal(clip.readUInt32LE(24), 22050);
   assert.equal(clip.length, 44144);
 });
+
+import { chatRules } from "./live.js";
+test("Comando, lista y saldo por espectador sin cobrar comentarios descartados", () => {
+  const heard = [];
+  const receive = chatRules(
+    {
+      groups: ["list"],
+      list: "@sol, ana",
+      mode: "command",
+      paid: true,
+      initial: 5,
+      cost: 5,
+    },
+    (_, text) => {
+      if (text.endsWith("spam")) return false;
+      heard.push(text);
+      return true;
+    },
+  );
+  for (const [name, text] of [
+    ["otro", "!tts hola"],
+    ["sol", "!ttsX"],
+    ["sol", "!tts spam"],
+    ["sol", "!tts hola"],
+    ["sol", "!tts extra"],
+    ["ana", "!tts sí"],
+  ])
+    receive("chat", { user: { uniqueId: name }, comment: text });
+  assert.deepEqual(heard, ["sol dijo hola", "ana dijo sí"]);
+});
+test("Roles, nivel, punto, barra y clasificación por regalos", () => {
+  for (const [group, props] of [
+    ["mod", { userIdentity: { isModeratorOfAnchor: true } }],
+    ["sub", { userIdentity: { isSubscriberOfAnchor: true } }],
+    ["follow", { userIdentity: { isFollowerOfAnchor: true } }],
+    ["team", { user: { fansClubInfo: { fansLevel: 3 } } }],
+  ]) {
+    const heard = [];
+    const fn = chatRules(
+      { groups: [group], level: 3, mode: "dot" },
+      (_, text) => heard.push(text),
+    );
+    fn("chat", { comment: ".oculto" });
+    fn("chat", { ...props, comment: ".hola" });
+    assert.deepEqual(heard, ["Alguien dijo hola"]);
+  }
+  const said = [];
+  const fn = chatRules(
+    { groups: ["top"], top: 1, mode: "slash" },
+    (k, text) => {
+      if (k === "chat") said.push(text);
+    },
+  );
+  for (const [name, count] of [
+    ["a", 1],
+    ["b", 3],
+  ])
+    fn("gift", { user: { uniqueId: name }, repeatCount: count });
+  for (const name of ["a", "b"])
+    fn("chat", { user: { uniqueId: name }, comment: "/hola" });
+  assert.deepEqual(said, ["b dijo hola"]);
+});

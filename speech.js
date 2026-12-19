@@ -89,10 +89,20 @@ export async function speak(voice, request) {
     }
   }
   const factor =
-    2 ** ((request.pitch - 50) / 150) * (voice === "dave" ? 0.955 : 1);
-  const speed = (request.speed * (voice === "dave" ? 1.08 : 1)) / factor;
+    2 ** ((request.pitch - 50) / 150) * (voice === "dave" ? 1.085 : 1);
+  const speed = (request.speed * (voice === "dave" ? 1.01 : 1)) / factor;
   const pcm = await render(voice, { ...request, speed });
-  return pcm ? resample(pcm, factor) : null;
+  if (!pcm) return null;
+  const out = resample(pcm, factor);
+  if (voice === "dave") {
+    // Suaviza las consonantes y limita picos sin recortar sílabas.
+    let smooth = 0;
+    for (let i = 0; i < out.length; i += 2) {
+      smooth += 0.72 * (out.readInt16LE(i) - smooth);
+      out.writeInt16LE(Math.round(16384 * Math.tanh(smooth / 21200)), i);
+    }
+  }
+  return out;
 }
 export function wav(pcm) {
   const header = Buffer.alloc(44);

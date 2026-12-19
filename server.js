@@ -42,6 +42,7 @@ function create(options) {
     expire;
   const s = {
     user: options.user,
+    rules: options.rules,
     state: "Demo",
     voice: options.voice,
     events,
@@ -64,8 +65,9 @@ function create(options) {
       if (seen.size > 300) seen.delete(seen.keys().next().value);
       events.unshift({ kind, text, n: ++count });
       events.splice(20);
-      if (queue.length >= 5) queue.shift();
+      if (queue.length >= 5) return;
       queue.push(text);
+      return true;
     },
     detach() {
       clearTimeout(expire);
@@ -264,6 +266,21 @@ export const server = http
           (!o.demo && !/^[a-zA-Z0-9_.]{1,24}$/.test(o.user)) ||
           !Array.isArray(o.kinds) ||
           !o.kinds.length
+        )
+          return reply(400);
+        const r = o.rules;
+        if (
+          r !== undefined &&
+          (!r ||
+            !Array.isArray(r.groups) ||
+            !["any", "dot", "slash", "command"].includes(r.mode) ||
+            typeof r.list !== "string" ||
+            typeof r.command !== "string" ||
+            !/^\S{1,24}$/.test(r.command) ||
+            typeof r.paid !== "boolean" ||
+            !["level", "top", "cost", "initial"].every(
+              (k) => Number.isInteger(r[k]) && r[k] >= 1 && r[k] <= 10000,
+            ))
         )
           return reply(400);
         o.words = String(o.words || "")

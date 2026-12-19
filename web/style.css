@@ -312,3 +312,31 @@ footer {
   margin: 0 0 12px;
   overflow-wrap: anywhere;
 }
+#rules {
+  border: 1px solid #403e54;
+  border-radius: 12px;
+  padding: 13px;
+  margin: 0 0 20px;
+}
+#rules summary {
+  cursor: pointer;
+  color: #cbbaff;
+  font-weight: 600;
+}
+#rules h3 {
+  font-size: 16px;
+  margin: 18px 0 10px;
+}
+#groups label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  gap: 8px;
+}
+#groups input {
+  flex-shrink: 0;
+}
+#rules p {
+  margin: 10px 0 15px;
+}

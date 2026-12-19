@@ -78,6 +78,76 @@
         <fieldset id="prefs">
           <legend>Leer en voz alta</legend>
           <div id="kinds"></div>
+          <details id="rules">
+            <summary>Filtros y puntos del chat</summary>
+            <h3>Usuarios permitidos</h3>
+            <div id="groups"></div>
+            <p>
+              Desactiva Todos para filtrar. Basta con cumplir una categoría. Los
+              roles dependen de TikTok.
+            </p>
+            <label
+              >Nivel mínimo del equipo<input
+                type="number"
+                id="level"
+                min="1"
+                max="10000"
+                value="1"
+            /></label>
+            <label
+              >Mejores donantes por regalos en esta sesión<input
+                type="number"
+                id="top"
+                min="1"
+                max="10000"
+                value="3"
+            /></label>
+            <label
+              >Lista permitida<input
+                id="list"
+                maxlength="600"
+                placeholder="@ana, @luis"
+            /></label>
+            <h3>Tipos de comentarios</h3>
+            <label
+              >Leer<select id="mode">
+                <option value="any">Cualquier comentario</option>
+                <option value="dot">Empiezan por punto (.)</option>
+                <option value="slash">Empiezan por barra (/)</option>
+                <option value="command">Empiezan por comando</option>
+              </select></label
+            >
+            <label
+              >Comando<input id="command" value="!tts" maxlength="24"
+            /></label>
+            <h3>Puntos por lectura</h3>
+            <label
+              >Modo<select id="paid">
+                <option value="no">Gratis</option>
+                <option value="yes">Descontar puntos</option>
+              </select></label
+            >
+            <label
+              >Saldo inicial por usuario<input
+                id="initial"
+                type="number"
+                min="1"
+                max="10000"
+                value="10"
+            /></label>
+            <label
+              >Coste por mensaje<input
+                id="cost"
+                type="number"
+                min="1"
+                max="10000"
+                value="5"
+            /></label>
+            <p>
+              Puntos de Voxzin por sesión. Sin saldo suficiente se omite el
+              comentario. No afecta a los avisos.
+            </p>
+          </details>
           <label
             >Voz del lector<select id="voice">
               <option value="dave">Masculina · Español (España)</option>

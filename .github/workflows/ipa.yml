@@ -1,0 +1,59 @@
+name: Voxzin IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ipa.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: Compilar para iPhone y verificar el paquete
+        run: |
+          set -euo pipefail
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/voxzin" CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/voxzin/Build/Products/Release-iphoneos/App.app" Payload/
+          app=Payload/App.app
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.voxzin.live
+          test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
+          lipo -verify_arch arm64 "$app/App"
+          test -s "$app/public/app.js"
+          test -s "$app/public/index.html"
+          zip -qry Voxzin.ipa Payload
+          unzip -tq Voxzin.ipa
+          shasum -a 256 Voxzin.ipa > Voxzin.ipa.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Voxzin-iPhone
+          path: Voxzin.ipa*
+          if-no-files-found: error
+  download:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Voxzin-iPhone
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c Voxzin.ipa.sha256
+          gh release create "ios-beta-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" Voxzin.ipa Voxzin.ipa.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Voxzin para iPhone · Beta $GITHUB_RUN_NUMBER" \
+            --notes "IPA sin firmar para dispositivos iOS. Requiere firma para instalarse."

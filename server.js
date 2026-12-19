@@ -1,9 +1,14 @@
 import http from "node:http";
 import { randomBytes } from "node:crypto";
-import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { spawn, spawnSync } from "node:child_process";
 import { Worker } from "node:worker_threads";
 import { readFileSync } from "node:fs";
 import { connect } from "./live.js";
+const port = Number(process.env.SERVER_PORT || process.env.PORT || 3000);
+const ffmpeg = spawnSync("ffmpeg", ["-version"]).status === 0
+  ? "ffmpeg"
+  : createRequire(import.meta.url)("@ffmpeg-installer/ffmpeg").path;
 const rooms = new Map();
 const assets = new Map(
   Object.entries({
@@ -70,7 +75,7 @@ function create(options) {
       s.kill?.();
       clearTimeout(expire);
       const ff = spawn(
-        "ffmpeg",
+        ffmpeg,
         [
           "-loglevel",
           "fatal",
@@ -216,6 +221,6 @@ http
     if (file === "radio.mp3") return s.play(res);
     reply(200, { state: s.state, events: s.events });
   })
-  .listen(Number(process.env.PORT || 3000), "0.0.0.0", () =>
-    console.log("Voxzin activo"),
+  .listen(port, "0.0.0.0", () =>
+    console.log("Voxzin activo en el puerto", port),
   );

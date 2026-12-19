@@ -66,3 +66,15 @@ Deja que Swift Package Manager resuelva las dependencias. Selecciona App → Sig
 4. Repite en Android, iPhone y navegadores móviles. Una demo correcta no demuestra compatibilidad con el micrófono de TikTok.
 
 Las pruebas de npm ejercitan eventos simulados, reconexión, aislamiento, filtros, cierre y decodificación de MP3 con señal. No necesitan credenciales ni un LIVE.
+
+## Pterodactyl con Node.js 24
+
+Usa una instancia vacía. En Git Repo Manual indica https://github.com/DevAlexzin/Voxzin.git, rama main, aplicación ninguno, archivo principal server.js y archivos subidos por el usuario desactivados. Comando de ejecución:
+
+```sh
+npm ci --include=dev && npm start
+```
+
+El servidor usa SERVER_PORT, después PORT y por último 3000. Comprueba que la consola muestre el puerto asignado en Red. Si el Egg no proporciona SERVER_PORT, añade el puerto real al comando, por ejemplo `npm ci --include=dev && SERVER_PORT=24567 npm start`. En Linux x64, si falta FFmpeg, se utiliza el binario incluido por npm.
+
+Sin dominio puedes probar **solo la demo** por HTTP con la IP pública y puerto asignado si el proveedor permite tráfico web. No transmitas datos sensibles por HTTP. Para las apps pide al hosting un subdominio HTTPS con proxy inverso al puerto asignado, sin buffering y con soporte para streaming MP3 continuo. Un alias DNS por sí solo no proporciona HTTPS.

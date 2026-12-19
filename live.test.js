@@ -50,7 +50,7 @@ test(
   { timeout: 20000 },
   async (t) => {
     const p = spawn(process.execPath, ["server.js"], {
-      env: { ...process.env, PORT: "38917" },
+      env: { ...process.env, SERVER_PORT: "38917", PORT: "38918" },
       stdio: ["ignore", "pipe", "inherit"],
     });
     t.after(() => p.kill());

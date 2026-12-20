@@ -278,3 +278,39 @@ test("Roles, nivel, punto, barra y clasificación por regalos", () => {
     fn("chat", { user: { uniqueId: name }, comment: "/hola" });
   assert.deepEqual(said, ["b dijo hola"]);
 });
+
+import { enqueue, spaceSpeech } from "./playback.js";
+test("Normaliza nombres decorados, omite menciones y evita leer mensajes vacíos", () => {
+  const user = { nickname: "🦋 𝑭𝑻𝑲 | 𝑷𝒂𝒕𝒓𝒊𝒄𝒌 🔥" };
+  assert.equal(
+    phrase("chat", { user, comment: "@dnxx.xyz mira cómo se escucha" }),
+    "FTK Patrick dijo mira cómo se escucha",
+  );
+  assert.equal(phrase("chat", { user, comment: "🎉" }), undefined);
+  assert.equal(
+    phrase("member", { user: { nickname: "✨", uniqueId: "luna123456789" } }),
+    "Te damos la bienvenida, luna",
+  );
+});
+test("Una ráfaga conserva el orden del chat y los regalos no desplazan mensajes fuera de la cola", () => {
+  const queue = [];
+  const messages = Array.from({ length: 100 }, (_, i) => String(i));
+  for (const text of messages) assert.ok(enqueue(queue, "chat", text));
+  assert.equal(enqueue(queue, "chat", "extra"), false);
+  for (const gift of ["rosa", "corazón"])
+    assert.ok(enqueue(queue, "gift", gift));
+  assert.deepEqual(
+    queue.map((item) => item.text),
+    ["rosa", "corazón", ...messages],
+  );
+});
+test("Se conserva la última sílaba y hay al menos 400 ms de pausa entre frases", () => {
+  for (const size of [4410, 4420, 8820]) {
+    const speech = Buffer.alloc(size, 1);
+    const result = spaceSpeech(speech);
+    assert.deepEqual(result.subarray(0, size), speech);
+    assert.equal(result.length % 4410, 0);
+    assert.ok(result.length - size >= 17640);
+    assert.ok(result.subarray(size).every((byte) => byte === 0));
+  }
+});

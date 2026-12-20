@@ -89,17 +89,25 @@ export async function speak(voice, request) {
     }
   }
   const factor =
-    2 ** ((request.pitch - 50) / 150) * (voice === "dave" ? 1.085 : 1);
-  const speed = (request.speed * (voice === "dave" ? 1.01 : 1)) / factor;
-  const pcm = await render(voice, { ...request, speed });
+    2 ** ((request.pitch - 50) / 150) * (voice === "dave" ? 1.035 : 1);
+  const speed = (request.speed * (voice === "dave" ? 0.86 : 1)) / factor;
+  // Una pausa tras el nombre y un cierre neutro evitan que Dave grite las exclamaciones.
+  const text =
+    voice === "dave"
+      ? request.text
+          .replace(" dijo ", " dijo: ")
+          .replace(/¡/g, "")
+          .replace(/!+/g, ".")
+      : request.text;
+  const pcm = await render(voice, { ...request, text, speed });
   if (!pcm) return null;
   const out = resample(pcm, factor);
   if (voice === "dave") {
     // Suaviza las consonantes y limita picos sin recortar sílabas.
     let smooth = 0;
     for (let i = 0; i < out.length; i += 2) {
-      smooth += 0.72 * (out.readInt16LE(i) - smooth);
-      out.writeInt16LE(Math.round(16384 * Math.tanh(smooth / 21200)), i);
+      smooth += 0.56 * (out.readInt16LE(i) - smooth);
+      out.writeInt16LE(Math.round(14500 * Math.tanh(smooth / 22500)), i);
     }
   }
   return out;

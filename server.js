@@ -1,3 +1,4 @@
+import { enqueue, spaceSpeech } from "./playback.js";
 import { speak, settings, peruEnabled, wav } from "./speech.js";
 let previews = 0;
 import http from "node:http";
@@ -38,32 +39,36 @@ function create(options) {
     voice: options.voice,
     events,
     queue,
-    add(kind, raw) {
+    add(kind, raw, messageId) {
       if (!raw || !options.kinds.includes(kind)) return;
       const text = raw
+        .normalize("NFKC")
         .replace(/https?:\S+/gi, "")
         .replace(/[^\p{L}\p{N} .,¡!¿?áéíóú:]/gu, " ")
         .trim()
         .slice(0, 140);
-      const key = kind === "like" ? "like" : text.toLowerCase();
+      const key =
+        kind === "chat"
+          ? messageId && String(messageId) !== "0"
+            ? "chat:" + messageId
+            : null
+          : kind === "like"
+            ? "like"
+            : kind + ":" + text.toLowerCase();
       if (
         !text ||
         options.words.some((w) => text.toLowerCase().includes(w)) ||
-        (kind !== "gift" && Date.now() - (seen.get(key) || 0) < 12000)
+        (key && kind !== "gift" && Date.now() - (seen.get(key) || 0) < 12000)
       )
         return;
-      seen.set(key, Date.now());
+      if (key) seen.set(key, Date.now());
       if (seen.size > 300) seen.delete(seen.keys().next().value);
-      events.unshift({ kind, text, n: ++count });
+      const event = { kind, text, n: ++count };
+      events.unshift(event);
       events.splice(20);
-      if (kind === "gift") {
-        const index = queue.findIndex((item) => !item.gift);
-        if (index < 0 && queue.length >= 5) return;
-        queue.splice(index < 0 ? queue.length : index, 0, { text, gift: true });
-        if (queue.length > 5) queue.pop();
-      } else {
-        if (queue.length >= 5) return;
-        queue.push({ text });
+      if (!enqueue(queue, kind, text)) {
+        event.skipped = true;
+        return false;
       }
       return true;
     },
@@ -136,7 +141,7 @@ function create(options) {
             .then((data) => {
               if (done) return;
               if (data) {
-                next = data;
+                next = spaceSpeech(data);
                 busy = false;
               } else {
                 s.voice = "classic";
@@ -149,7 +154,7 @@ function create(options) {
       }, 100);
       worker.on("message", (data) => {
         busy = false;
-        if (data) next = Buffer.from(data);
+        if (data) next = spaceSpeech(Buffer.from(data));
       });
       function end() {
         if (done) return;

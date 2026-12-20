@@ -104,6 +104,7 @@ function display(events) {
       label = document.createElement("b");
     row.className = e.kind;
     label.textContent = e.kind === "gift" ? "🎁 Regalo" : names[e.kind];
+    if (e.skipped) label.textContent += " · sin audio, cola llena";
     row.append(label, e.text);
     $("feed").append(row);
   }

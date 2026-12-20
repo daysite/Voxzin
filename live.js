@@ -1,12 +1,26 @@
 import { TikTokLiveConnection } from "tiktok-live-connector";
+function cleanName(value) {
+  const name = String(value || "")
+    .normalize("NFKC")
+    .replace(/[^\p{L}\p{M}0-9]+/gu, " ")
+    .replace(/[0-9]{4,}/g, " ")
+    .trim();
+  return /\p{L}/u.test(name) ? Array.from(name).slice(0, 30).join("") : "";
+}
+
 export function phrase(type, d) {
-  const who = String(d.user?.nickname || d.user?.uniqueId || "Alguien").slice(
-    0,
-    30,
-  );
+  const who =
+    cleanName(d.user?.nickname) || cleanName(d.user?.uniqueId) || "Alguien";
   switch (type) {
-    case "chat":
-      return who + " dijo " + d.comment;
+    case "chat": {
+      const comment = String(d.comment ?? "")
+        .normalize("NFKC")
+        .replace(/https?:\S+/gi, "")
+        .replace(/(^|\s)@[\w.]+/gu, " ")
+        .trim();
+      if (!/[\p{L}\p{N}]/u.test(comment)) return;
+      return who + " dijo " + comment;
+    }
     case "follow":
       return who + " te sigue. ¡Gracias!";
     case "gift":
@@ -143,7 +157,8 @@ export function chatRules(config = {}, add) {
     if (!comment) return;
     const remaining = balance.get(id) ?? initial;
     if (paid && (!id || remaining < cost)) return;
-    if (add("chat", phrase("chat", { ...d, comment })) && paid)
+    const text = phrase("chat", { ...d, comment });
+    if (text && add("chat", text, d.common?.msgId || d.msgId) && paid)
       balance.set(id, remaining - cost);
   };
 }

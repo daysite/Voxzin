@@ -6,6 +6,7 @@ const { OfflineTts } = createRequire(import.meta.url)("sherpa-onnx-node");
 const tts = new OfflineTts({
   model: {
     vits: {
+      ...(key === "dave" ? { noiseScale: 0.32, noiseScaleW: 0.28 } : {}),
       model: root + "/" + models[key].name + ".onnx",
       tokens: root + "/tokens.txt",
       dataDir: root + "/espeak-ng-data",

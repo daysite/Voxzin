@@ -24,26 +24,17 @@ const assets = new Map(
     "mark.svg": "image/svg+xml",
   }).map(([name, type]) => ["/" + name, [type, readFileSync("web/" + name)]]),
 );
-const demo = [
-  ["chat", "Luna dijo Hola, ¿cómo va el directo?"],
-  ["follow", "Mateo te sigue. ¡Gracias!"],
-  ["gift", "Sofía envió tres rosas"],
-  ["member", "Te damos la bienvenida, Dani"],
-  ["like", "Gracias por los me gusta, Alex"],
-];
 function create(options) {
   const id = randomBytes(24).toString("hex");
   const seen = new Map(),
     queue = [],
     events = [];
   let count = 0,
-    index = 0,
-    example,
     expire;
   const s = {
     user: options.user,
     rules: options.rules,
-    state: "Demo",
+    state: "Conectando…",
     voice: options.voice,
     events,
     queue,
@@ -83,7 +74,6 @@ function create(options) {
     stop() {
       rooms.delete(id);
       clearTimeout(expire);
-      clearInterval(example);
       s.leave?.();
       s.kill?.();
     },
@@ -184,11 +174,7 @@ function create(options) {
       if (!s.started) {
         s.started = true;
         queue.push({ text: "Voxzin. Audio activado." });
-        if (options.demo) {
-          const sample = () => s.add(...demo[index++ % demo.length]);
-          sample();
-          example = setInterval(sample, 6000);
-        } else connect(s);
+        connect(s);
       }
     },
   };
@@ -238,12 +224,6 @@ export const server = http
           if (body.length > 2048) return reply(413);
         }
         const o = JSON.parse(body);
-        if (
-          process.env.VOXZIN_ACCESS_CODE &&
-          o.accessCode !== process.env.VOXZIN_ACCESS_CODE
-        )
-          return reply(401);
-        delete o.accessCode;
         Object.assign(o, settings(o));
         if (o.voice === "peru" && !peruEnabled()) return reply(503);
         if (path === "/preview") {
@@ -270,7 +250,7 @@ export const server = http
         }
         if (
           typeof o.user !== "string" ||
-          (!o.demo && !/^[a-zA-Z0-9_.]{1,24}$/.test(o.user)) ||
+          !/^[a-zA-Z0-9_.]{1,24}$/.test(o.user) ||
           !Array.isArray(o.kinds) ||
           !o.kinds.length
         )

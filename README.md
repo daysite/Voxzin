@@ -15,14 +15,14 @@ npm test
 npm start
 ```
 
-Abre http://localhost:3000 y pulsa **Probar demo**. Sonará una confirmación y luego frases de ejemplo cada seis segundos con los filtros predeterminados. **Detener** cierra la sesión. También puedes ejecutar Docker.
+Abre http://localhost:3000 y usa el probador en **Voz, velocidad y tono**. Para conectar, inicia el LIVE y escribe tu usuario.
 
 ```sh
 docker build -t voxzin .
 docker run --rm -p 3000:3000 voxzin
 ```
 
-Para conectar los móviles, despliega el Dockerfile en un servicio web con HTTPS, por ejemplo Render. Selecciona New → Web Service, conecta este repositorio, rama main, elige Docker y configura una instancia que permanezca activa. Copia el origen HTTPS sin rutas. La misma dirección sirve la web y la API. Comprueba primero la demo desde esa URL. GitHub Pages por sí solo no ejecuta el servidor.
+Para conectar los móviles, despliega el Dockerfile en un servicio web con HTTPS, por ejemplo Render. Selecciona New → Web Service, conecta este repositorio, rama main, elige Docker y configura una instancia que permanezca activa. Copia el origen HTTPS sin rutas. La misma dirección sirve la web y la API. Comprueba primero el probador de voz desde esa URL. GitHub Pages por sí solo no ejecuta el servidor.
 
 - El servidor escucha en PORT o 3000. Mantén una sola réplica, permite respuestas MP3 largas y desactiva el almacenamiento en búfer del proxy. Los cortes por tiempo máximo del alojamiento interrumpen el audio.
 - Solo se necesita el nombre público con el LIVE ya iniciado. El conector no oficial tiktok-live-connector depende de TikTok y Euler Stream. Pueden aplicar restricciones, cuotas y cambios. Si necesitas una clave del proveedor define EULER_API_KEY como secreto del servidor. Nunca introduzcas contraseñas o cookies de TikTok.
@@ -61,10 +61,10 @@ Deja que Swift Package Manager resuelva las dependencias. Selecciona App → Sig
 
 ## 3. Validar antes del lanzamiento
 
-1. Con auriculares, prueba la demo en primer plano. Cambia a TikTok y abre la cámara. Comprueba varias frases sin volver al panel.
-2. Inicia tu LIVE, vuelve a Voxzin, detén la demo, escribe tu usuario y pulsa **Conectar LIVE**. Espera **En directo** y **Audio activo**. Regresa a TikTok. Pide a alguien que escriba una frase concreta y verifica que la escuchas.
+1. Con auriculares, prueba la voz antes de transmitir.
+2. Inicia tu LIVE, vuelve a Voxzin, escribe tu usuario y pulsa **Conectar LIVE**. Espera **En directo** y **Audio activo**. Regresa a TikTok. Pide a alguien que escriba una frase concreta y verifica que la escuchas.
 3. Comprueba seguidores y regalos cuando ocurran. Repite durante una hora, alterna wifi y datos, prueba una llamada y el bloqueo de pantalla por separado. Anota dispositivo, sistema, versión de TikTok, latencia y cualquier corte. Si se corta, pulsa **Reanudar** o detén y conecta de nuevo si caducó.
-4. Repite en Android, iPhone y navegadores móviles. Una demo correcta no demuestra compatibilidad con el micrófono de TikTok.
+4. Repite en Android, iPhone y navegadores móviles. Una prueba de voz correcta no demuestra compatibilidad con el micrófono de TikTok.
 
 Las pruebas de npm ejercitan eventos simulados, reconexión, aislamiento, filtros, cierre y decodificación de MP3 con señal. No necesitan credenciales ni un LIVE.
 
@@ -78,4 +78,4 @@ npm ci --include=dev && npm start
 
 El servidor usa SERVER_PORT, después PORT y por último 3000. Comprueba que la consola muestre el puerto asignado en Red. Si el Egg no proporciona SERVER_PORT, añade el puerto real al comando, por ejemplo `npm ci --include=dev && SERVER_PORT=24567 npm start`. En Linux x64, si falta FFmpeg, se utiliza el binario incluido por npm.
 
-Sin dominio puedes probar **solo la demo** por HTTP con la IP pública y puerto asignado si el proveedor permite tráfico web. No transmitas datos sensibles por HTTP. Para las apps pide al hosting un subdominio HTTPS con proxy inverso al puerto asignado, sin buffering y con soporte para streaming MP3 continuo. Un alias DNS por sí solo no proporciona HTTPS.
+Para las apps pide al hosting un subdominio HTTPS con proxy inverso al puerto asignado, sin buffering y con soporte para streaming MP3 continuo. Un alias DNS por sí solo no proporciona HTTPS.

@@ -37,7 +37,7 @@ export function peruEnabled() {
   return !!(
     process.env.AZURE_SPEECH_KEY &&
     /^[a-z0-9]+$/.test(process.env.AZURE_SPEECH_REGION || "") &&
-    process.env.VOXZIN_ACCESS_CODE
+    process.env.VOXZIN_PUBLIC_AZURE === "true"
   );
 }
 async function peru({ text, pitch, speed }) {

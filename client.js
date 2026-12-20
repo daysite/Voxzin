@@ -169,7 +169,7 @@ function controls(active) {
   $("prefs").disabled = document.querySelector("form fieldset").disabled =
     active;
   $("start").textContent = active ? "■　Detener" : "Conectar LIVE";
-  $("demo").textContent = active ? "Reanudar" : "Probar demo";
+  $("resume").hidden = !active;
 }
 function stop(message = "Sin conectar") {
   const url = session;
@@ -188,18 +188,18 @@ function stop(message = "Sin conectar") {
   sound("");
   status(message);
 }
-async function start(demo) {
-  if (session) {
-    if (!demo) return stop();
-    clearTimeout(retry);
-    return play().catch(() => sound("No se pudo reanudar"));
-  }
+$("resume").onclick = () => {
+  if (!session) return;
+  clearTimeout(retry);
+  play().catch(() => sound("No se pudo reanudar"));
+};
+async function start() {
+  if (session) return stop();
   endSample();
   $("voiceNotice").hidden = true;
   if (!validVoice()) return;
   const user = $("user").value.trim().replace(/^@/, "");
-  if (!demo && !/^[\w.]{1,24}$/.test(user))
-    return status("Revisa el usuario de TikTok");
+  if (!/^[\w.]{1,24}$/.test(user)) return status("Revisa el usuario de TikTok");
   const kinds = [...document.querySelectorAll("#kinds input:checked")].map(
     (box) => box.value,
   );
@@ -220,7 +220,6 @@ async function start(demo) {
     user,
     kinds,
     rules: readRules(),
-    demo,
     voice: $("voice").value,
     pitch: +$("pitch").value,
     rate: +$("rate").value,
@@ -230,7 +229,7 @@ async function start(demo) {
     "prefs",
     JSON.stringify({ ...options, volume: $("volume").value }),
   );
-  $("start").disabled = $("demo").disabled = true;
+  $("start").disabled = $("resume").disabled = true;
   status("Conectando…");
   display([]);
   try {
@@ -238,14 +237,11 @@ async function start(demo) {
     const response = await fetch(base, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...options, accessCode: $("access").value }),
+      body: JSON.stringify(options),
       signal: AbortSignal.timeout(10000),
     });
-    if (response.status === 401) {
-      $("accessLabel").hidden = false;
-      $("access").focus();
-      return status("Introduce la clave de acceso de Voxzin");
-    }
+    if (response.status === 401)
+      return status("Actualiza y reinicia el servidor de Voxzin");
     if (response.status === 503)
       return status("Voz no configurada. Prueba la voz masculina local.");
     if (!response.ok)
@@ -265,14 +261,13 @@ async function start(demo) {
     if (session) sound("Pulsa reanudar para activar el audio");
     else status("No se pudo conectar al servidor");
   } finally {
-    $("start").disabled = $("demo").disabled = false;
+    $("start").disabled = $("resume").disabled = false;
   }
 }
 document.querySelector("form").onsubmit = (e) => {
   e.preventDefault();
-  start(false);
+  start();
 };
-$("demo").onclick = () => start(true);
 
 function validVoice() {
   for (const id of ["rate", "pitch"]) {
@@ -306,14 +301,10 @@ $("tryVoice").onclick = async () => {
         voice: $("voice").value,
         rate: +$("rate").value,
         pitch: +$("pitch").value,
-        accessCode: $("access").value,
       }),
     });
-    if (r.status === 401) {
-      $("accessLabel").hidden = false;
-      $("access").focus();
-      throw Error("Introduce la clave de Voxzin y pulsa Reproducir otra vez.");
-    }
+    if (r.status === 401)
+      throw Error("Actualiza y reinicia el servidor de Voxzin");
     if (r.status === 404)
       throw Error("Actualiza Pterodactyl para activar el probador.");
     if (!r.ok)

@@ -49,7 +49,7 @@ test(
   "Sesiones independientes, filtro, audio MP3 con voz y cierre",
   { timeout: 20000 },
   async (t) => {
-    const p = spawn(process.execPath, ["server.js"], {
+    const p = spawn(process.execPath, ["fixtures/live-server.js"], {
       env: { ...process.env, SERVER_PORT: "38917", PORT: "38918" },
       stdio: ["ignore", "pipe", "inherit"],
     });
@@ -60,7 +60,7 @@ test(
       const r = await fetch(base, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user: "", demo: true, kinds: ["chat"], words }),
+        body: JSON.stringify({ user: "luna", kinds: ["chat"], words }),
       });
       assert.equal(r.status, 201);
       return base + "/" + (await r.json()).id;
@@ -97,7 +97,7 @@ test(
   },
 );
 
-test("Pterodactyl permite el origen configurado y exige clave para abrir sesiones", async (t) => {
+test("Pterodactyl permite el origen configurado y abre sesiones sin clave incluso con la configuración anterior", async (t) => {
   const origin = "https://estudio.example.com";
   const accessCode = "example-test-only";
   const api = "http://127.0.0.1:38919";
@@ -131,20 +131,14 @@ test("Pterodactyl permite el origen configurado y exige clave para abrir sesione
     null,
   );
   assert.equal((await fetch(api + "/health")).status, 200);
-  const create = (code) =>
+  const create = (user) =>
     fetch(api + "/sessions", {
       method: "POST",
       headers: { Origin: origin, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user: "",
-        demo: true,
-        kinds: ["chat"],
-        accessCode: code,
-      }),
+      body: JSON.stringify({ user, kinds: ["chat"] }),
     });
-  assert.equal((await create("")).status, 401);
-  assert.equal((await create("incorrecta")).status, 401);
-  const response = await create(accessCode);
+  assert.equal((await create("")).status, 400);
+  const response = await create("luna");
   assert.equal(response.status, 201);
   const { id } = await response.json();
   assert.equal(
@@ -205,7 +199,7 @@ test("Voz peruana opcional con una respuesta de Azure simulada", async (t) => {
   });
   process.env.AZURE_SPEECH_REGION = "eastus";
   process.env.AZURE_SPEECH_KEY = "testing";
-  process.env.VOXZIN_ACCESS_CODE = "local-test";
+  process.env.VOXZIN_PUBLIC_AZURE = "true";
   t.mock.method(globalThis, "fetch", async (url, req) => {
     assert.equal(
       url,

@@ -1,6 +1,5 @@
 // Este arranque se usa solo en Pterodactyl. El modo local sigue disponible con npm start.
-const { WEB_ORIGIN, VOXZIN_ACCESS_CODE, NGROK_AUTHTOKEN, NGROK_DOMAIN } =
-  process.env;
+const { WEB_ORIGIN, NGROK_AUTHTOKEN, NGROK_DOMAIN } = process.env;
 if (
   !WEB_ORIGIN?.startsWith("https://") ||
   new URL(WEB_ORIGIN).origin !== WEB_ORIGIN
@@ -8,8 +7,6 @@ if (
   throw new Error(
     "Configura WEB_ORIGIN con el origen HTTPS de producción de Vercel, sin barra final.",
   );
-if (!VOXZIN_ACCESS_CODE || VOXZIN_ACCESS_CODE.length < 16)
-  throw new Error("Crea VOXZIN_ACCESS_CODE de al menos 16 caracteres en .env.");
 if (NGROK_AUTHTOKEN && !/^[a-z0-9.-]+$/.test(NGROK_DOMAIN || ""))
   throw new Error("Escribe NGROK_DOMAIN sin https:// ni ruta.");
 const { server } = await import("./server.js");

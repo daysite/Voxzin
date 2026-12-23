@@ -8,19 +8,26 @@ function cleanName(value) {
   return /\p{L}/u.test(name) ? Array.from(name).slice(0, 30).join("") : "";
 }
 
+function chatParts(d) {
+  const comment = String(d.comment ?? "")
+    .normalize("NFKC")
+    .replace(/https?:\S+/gi, "")
+    .replace(/(^|\s)@[\w.]+/gu, " ")
+    .trim();
+  if (!/[\p{L}\p{N}]/u.test(comment)) return;
+  return { text: speaker(d) + " dijo " + comment, comment };
+}
+
+function speaker(d) {
+  return (
+    cleanName(d.user?.nickname) || cleanName(d.user?.uniqueId) || "Alguien"
+  );
+}
+
 export function phrase(type, d) {
-  const who =
-    cleanName(d.user?.nickname) || cleanName(d.user?.uniqueId) || "Alguien";
+  if (type === "chat") return chatParts(d)?.text;
+  const who = speaker(d);
   switch (type) {
-    case "chat": {
-      const comment = String(d.comment ?? "")
-        .normalize("NFKC")
-        .replace(/https?:\S+/gi, "")
-        .replace(/(^|\s)@[\w.]+/gu, " ")
-        .trim();
-      if (!/[\p{L}\p{N}]/u.test(comment)) return;
-      return who + " dijo " + comment;
-    }
     case "follow":
       return who + " te sigue. ¡Gracias!";
     case "gift":
@@ -157,8 +164,12 @@ export function chatRules(config = {}, add) {
     if (!comment) return;
     const remaining = balance.get(id) ?? initial;
     if (paid && (!id || remaining < cost)) return;
-    const text = phrase("chat", { ...d, comment });
-    if (text && add("chat", text, d.common?.msgId || d.msgId) && paid)
+    const parts = chatParts({ ...d, comment });
+    if (
+      parts &&
+      add("chat", parts.text, d.common?.msgId || d.msgId, parts.comment) &&
+      paid
+    )
       balance.set(id, remaining - cost);
   };
 }

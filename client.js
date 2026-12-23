@@ -64,6 +64,15 @@ for (const [kind, label] of Object.entries(names)) {
   row.textContent = kind === "gift" ? "🎁 Regalos · voz y aviso" : label;
   row.append(box);
   $("kinds").append(row);
+  if (kind === "chat") {
+    const namesRow = document.createElement("label");
+    const toggle = document.createElement("input");
+    toggle.id = "readNames";
+    toggle.type = "checkbox";
+    toggle.checked = settings.readNames === true;
+    namesRow.append("Leer nombre en comentarios", toggle);
+    $("kinds").append(namesRow);
+  }
 }
 
 $("help").onclick = () => document.querySelector("dialog").showModal();
@@ -201,9 +210,9 @@ async function start() {
   if (!validVoice()) return;
   const user = $("user").value.trim().replace(/^@/, "");
   if (!/^[\w.]{1,24}$/.test(user)) return status("Revisa el usuario de TikTok");
-  const kinds = [...document.querySelectorAll("#kinds input:checked")].map(
-    (box) => box.value,
-  );
+  const kinds = [
+    ...document.querySelectorAll("#kinds input[value]:checked"),
+  ].map((box) => box.value);
   if (!kinds.length) return status("Selecciona al menos un evento");
   const invalid = ["command", "level", "top", "cost", "initial"]
     .map($)
@@ -220,6 +229,7 @@ async function start() {
   const options = {
     user,
     kinds,
+    readNames: $("readNames").checked,
     rules: readRules(),
     voice: $("voice").value,
     pitch: +$("pitch").value,
@@ -293,12 +303,14 @@ $("tryVoice").onclick = async () => {
   $("tryVoice").textContent = "■ Cancelar";
   $("testStatus").textContent = "Generando voz…";
   try {
+    const readNames = $("readNames").checked;
     const r = await fetch(remote + "/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
       body: JSON.stringify({
         text,
+        readNames,
         voice: $("voice").value,
         rate: +$("rate").value,
         pitch: +$("pitch").value,
@@ -325,7 +337,10 @@ $("tryVoice").onclick = async () => {
     $("testStatus").textContent = "Reproduciendo";
     const entry = document.createElement("div");
     entry.textContent =
-      new Date().toLocaleTimeString() + " · Testuser dijo " + text;
+      new Date().toLocaleTimeString() +
+      " · " +
+      (readNames ? "Testuser dijo " : "") +
+      text;
     $("testLog").prepend(entry);
     if ($("testLog").childElementCount > 3) $("testLog").lastChild.remove();
   } catch (e) {

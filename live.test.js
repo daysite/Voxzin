@@ -314,3 +314,20 @@ test("Se conserva la última sílaba y hay al menos 400 ms de pausa entre frases
     assert.ok(result.subarray(size).every((byte) => byte === 0));
   }
 });
+
+test("Conserva el autor en actividad y separa el mensaje para la voz", () => {
+  const events = [];
+  const receive = chatRules({ mode: "command", command: "!tts" }, (...args) =>
+    events.push(args),
+  );
+  const user = { nickname: "Ana dijo Sol" };
+  receive("chat", { user, comment: "!tts @luz él dijo hola", msgId: "42" });
+  receive("gift", { user, repeatCount: 1, giftDetails: { giftName: "rosa" } });
+  assert.deepEqual(events[0], [
+    "chat",
+    "Ana dijo Sol dijo él dijo hola",
+    "42",
+    "él dijo hola",
+  ]);
+  assert.equal(events[1][1], "Ana dijo Sol envió 1 rosa");
+});

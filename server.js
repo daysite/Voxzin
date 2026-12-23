@@ -25,6 +25,14 @@ const assets = new Map(
     "mark.svg": "image/svg+xml",
   }).map(([name, type]) => ["/" + name, [type, readFileSync("web/" + name)]]),
 );
+function cleanText(raw) {
+  return raw
+    .normalize("NFKC")
+    .replace(/https?:\S+/gi, "")
+    .replace(/[^\p{L}\p{N} .,¡!¿?áéíóú:]/gu, " ")
+    .trim()
+    .slice(0, 140);
+}
 function create(options) {
   const id = randomBytes(24).toString("hex");
   const seen = new Map(),
@@ -39,14 +47,13 @@ function create(options) {
     voice: options.voice,
     events,
     queue,
-    add(kind, raw, messageId) {
+    add(kind, raw, messageId, comment) {
       if (!raw || !options.kinds.includes(kind)) return;
-      const text = raw
-        .normalize("NFKC")
-        .replace(/https?:\S+/gi, "")
-        .replace(/[^\p{L}\p{N} .,¡!¿?áéíóú:]/gu, " ")
-        .trim()
-        .slice(0, 140);
+      const text = cleanText(raw);
+      const spoken =
+        kind === "chat" && options.readNames !== true
+          ? cleanText(comment)
+          : text;
       const key =
         kind === "chat"
           ? messageId && String(messageId) !== "0"
@@ -56,8 +63,11 @@ function create(options) {
             ? "like"
             : kind + ":" + text.toLowerCase();
       if (
-        !text ||
-        options.words.some((w) => text.toLowerCase().includes(w)) ||
+        !spoken ||
+        options.words.some(
+          (w) =>
+            text.toLowerCase().includes(w) || spoken.toLowerCase().includes(w),
+        ) ||
         (key && kind !== "gift" && Date.now() - (seen.get(key) || 0) < 12000)
       )
         return;
@@ -66,7 +76,7 @@ function create(options) {
       const event = { kind, text, n: ++count };
       events.unshift(event);
       events.splice(20);
-      if (!enqueue(queue, kind, text)) {
+      if (!enqueue(queue, kind, spoken)) {
         event.skipped = true;
         return false;
       }
@@ -242,7 +252,8 @@ export const server = http
           previews++;
           try {
             const pcm = await speak(o.voice, {
-              text: "Testuser dijo " + o.text.trim(),
+              text:
+                (o.readNames === true ? "Testuser dijo " : "") + o.text.trim(),
               pitch: o.pitch,
               speed: o.speed,
             });

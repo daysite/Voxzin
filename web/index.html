@@ -5,194 +5,379 @@
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   /><title>Voxzin · Estudio LIVE</title
   ><link rel="icon" href="mark.svg" /><link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="studio.css" />
+  <meta name="referrer" content="no-referrer" />
+  <script>
+    if (location.hash.startsWith("#overlay/"))
+      document.documentElement.className = "overlay";
+  </script>
   <script defer src="app.js"></script>
-  <header>
-    <img src="mark.svg" width="36" alt="" />Voxzin <small>BETA</small
-    ><button id="help">ⓘ Guía rápida</button>
-  </header>
-  <main>
-    <dialog>
-      <button id="close">Cerrar</button>
-      <h2>Antes de transmitir</h2>
-      <p>
-        Prueba la voz en «Voz, velocidad y tono». Inicia tu LIVE en TikTok,
-        escribe tu usuario y pulsa «Conectar LIVE».
-      </p>
-      <p>
-        El audio es para ti. TikTok o tu móvil pueden interrumpirlo. Si se
-        corta, vuelve y reconecta. La integración es independiente de TikTok y
-        puede fallar.
-      </p>
-      <p>
-        El servidor procesa comentarios públicos en memoria. No introduzcas
-        contraseñas. Activa Regalos para ver y escuchar quién te envía cada
-        regalo.
-      </p>
-    </dialog>
-    <div class="layout">
-      <section class="hero">
-        <div class="heading">
-          <h1>TikTok LIVE</h1>
-          <div id="status" role="status">Sin conectar</div>
-        </div>
-        <form>
-          <fieldset>
-            <label
-              >Tu usuario de TikTok<input
-                id="user"
-                placeholder="@tuusuario"
-                maxlength="25"
-                autocapitalize="off"
-                autocomplete="off"
-            /></label>
-          </fieldset>
-          <div class="actions">
-            <button id="start">Conectar LIVE</button
-            ><button type="button" id="resume" hidden>Reanudar</button>
+  <body>
+    <header>
+      <button
+        id="menu"
+        aria-label="Abrir menú"
+        aria-haspopup="dialog"
+        data-icon="menu"
+      ></button>
+      <img src="mark.svg" width="36" alt="" />Voxzin
+      <button id="account" data-go="home">Sin conectar</button>
+    </header>
+    <main>
+      <dialog id="guide">
+        <button id="close">Cerrar</button>
+        <h2>Antes de transmitir</h2>
+        <p>
+          Abre el menú ☰ y entra en «Voz y filtros» para probar la voz. Inicia
+          tu LIVE en TikTok, escribe tu usuario y pulsa «Conectar LIVE».
+        </p>
+        <p>
+          El audio es para ti. TikTok o tu móvil pueden interrumpirlo. Si se
+          corta, vuelve y reconecta. La integración es independiente de TikTok y
+          puede fallar.
+        </p>
+        <p>
+          El servidor procesa comentarios públicos en memoria. No introduzcas
+          contraseñas. Activa Regalos para ver y escuchar quién te envía cada
+          regalo.
+        </p>
+      </dialog>
+      <dialog id="drawer" aria-label="Navegación">
+        <div class="head">
+          <span id="avatar">V</span>
+          <div>
+            <b id="handle">Voxzin</b>
+            <div class="eyebrow">Navegación</div>
           </div>
-        </form>
-        <div id="audioState" role="status"></div>
-      </section>
-      <section class="activity">
-        <h2>Actividad <small id="total">0</small></h2>
-        <div id="feed"></div>
-      </section>
-      <section class="panel">
-        <h2>Lectura en voz alta</h2>
-        <fieldset id="prefs">
-          <div id="kinds"></div>
-          <details>
-            <summary>Voz, velocidad y tono</summary>
-            <label
-              >Voz del lector<select id="voice">
-                <option value="dave">Masculina · Español (España)</option>
-                <option value="peru">Alex · Español (Perú) · Azure</option>
-                <option value="claude">Claude · México</option>
-                <option value="daniela">Daniela · Argentina</option>
-                <option value="classic">Clásica · Sintética</option>
-              </select></label
-            >
-            <button type="button" id="sample">▶ Escuchar muestra</button>
-            <small id="voiceNotice" hidden role="status"></small>
-            <p id="privacy" hidden>
-              Alex requiere Azure Speech. Al probar o conectar, Microsoft
-              recibirá el texto que se va a leer. Puede generar cargos.
-            </p>
-            <label
-              >Velocidad (%)<input
-                id="rate"
-                type="number"
-                value="100"
-                min="60"
-                max="160"
-            /></label>
-            <label
-              >Tono<input id="pitch" type="number" min="0" max="100" value="50"
-            /></label>
-            <label
-              >Probador de voz<input
-                id="testText"
-                value="¡Hola! Bienvenidos al directo."
-                maxlength="140"
-            /></label>
-            <button type="button" id="tryVoice">▶ Reproducir</button>
-            <p id="testStatus" role="status"></p>
-            <div id="testLog"></div>
-            <label
-              >Silenciar palabras<input
-                id="words"
-                placeholder="Separa con comas"
-                maxlength="180"
-            /></label>
-          </details>
-          <details id="rules">
-            <summary>Usuarios permitidos</summary>
-            <div id="groups"></div>
-            <p>
-              Desactiva Todos para filtrar. Basta con cumplir una categoría. Los
-              roles dependen de TikTok.
-            </p>
-            <label
-              >Nivel mínimo del equipo<input
-                type="number"
-                id="level"
-                min="1"
-                max="10000"
-                value="1"
-            /></label>
-            <label
-              >Mejores donantes por regalos en esta sesión<input
-                type="number"
-                id="top"
-                min="1"
-                max="10000"
-                value="3"
-            /></label>
-            <label
-              >Lista permitida<input
-                id="list"
-                maxlength="600"
-                placeholder="@ana, @luis"
-            /></label>
-          </details>
-          <details>
-            <summary>Tipos de comentarios</summary>
-            <label
-              >Leer<select id="mode">
-                <option value="any">Cualquier comentario</option>
-                <option value="dot">Empiezan por punto (.)</option>
-                <option value="slash">Empiezan por barra (/)</option>
-                <option value="command">Empiezan por comando</option>
-              </select></label
-            >
-            <label
-              >Comando<input id="command" value="!tts" maxlength="24"
-            /></label>
-          </details>
-          <details>
-            <summary>Puntos por lectura</summary>
-            <label
-              >Modo<select id="paid">
-                <option value="no">Gratis</option>
-                <option value="yes">Descontar puntos</option>
-              </select></label
-            >
-            <label
-              >Saldo inicial por usuario<input
-                id="initial"
-                type="number"
-                min="1"
-                max="10000"
-                value="10"
-            /></label>
-            <label
-              >Coste por mensaje<input
-                id="cost"
-                type="number"
-                min="1"
-                max="10000"
-                value="5"
-            /></label>
-            <p>
-              Puntos de Voxzin por sesión. Sin saldo suficiente se omite el
-              comentario. No afecta a los avisos.
-            </p>
-          </details>
-        </fieldset>
-        <label
-          >Volumen <output>100%</output
-          ><input type="range" id="volume" value="100" aria-label="Volumen"
-        /></label>
-        <p>Para cambiar los filtros, detén la sesión.</p>
-      </section>
-    </div>
-    <aside id="alert" hidden role="status">
-      <strong>🎁 Nuevo regalo</strong>
-      <div id="giftText"></div>
-    </aside>
-    <footer>
-      Usa auriculares · La reproducción en segundo plano depende del dispositivo
-      y de TikTok.
-    </footer>
-  </main>
+          <button
+            data-close
+            aria-label="Cerrar menú"
+            data-icon="close"
+          ></button>
+        </div>
+        <nav id="tiles"></nav>
+        <button id="help" class="strip">
+          <span data-icon="help"></span>Guía rápida<span
+            data-icon="right"
+          ></span>
+        </button>
+      </dialog>
+      <dialog id="editor">
+        <div class="head">
+          <h2>Personalizar</h2>
+          <button data-close aria-label="Cerrar" data-icon="close"></button>
+        </div>
+        <div id="editPreview" class="canvas"></div>
+        <div id="fields"></div>
+        <div class="pair">
+          <button id="restore">Restaurar</button
+          ><button class="primary" id="save">Guardar</button>
+        </div>
+      </dialog>
+      <div id="notice" role="status" hidden></div>
+      <div id="home" class="page layout">
+        <section class="hero">
+          <div class="heading">
+            <h1>TikTok LIVE</h1>
+            <div id="status" role="status">Sin conectar</div>
+          </div>
+          <form>
+            <fieldset>
+              <label
+                >Tu usuario de TikTok<input
+                  id="user"
+                  placeholder="@tuusuario"
+                  maxlength="25"
+                  autocapitalize="off"
+                  autocomplete="off"
+              /></label>
+            </fieldset>
+            <div class="actions">
+              <button id="start">Conectar LIVE</button
+              ><button type="button" id="resume" hidden>Reanudar</button>
+            </div>
+          </form>
+          <div id="audioState" role="status"></div>
+        </section>
+        <section class="activity">
+          <h2>Actividad <small id="total">0</small></h2>
+          <div id="feed"></div>
+        </section>
+        <section class="tools">
+          <h2>Herramientas del LIVE</h2>
+          <div id="links"></div>
+        </section>
+      </div>
+      <div id="voicePage" class="page" hidden>
+        <button class="back" data-go="home">‹ Volver al inicio</button>
+        <section class="panel">
+          <h2>Lectura en voz alta</h2>
+          <fieldset id="prefs">
+            <div id="kinds"></div>
+            <details>
+              <summary>Voz, velocidad y tono</summary>
+              <label
+                >Voz del lector<select id="voice">
+                  <option value="dave">Masculina · Español (España)</option>
+                  <option value="peru">Alex · Español (Perú) · Azure</option>
+                  <option value="claude">Claude · México</option>
+                  <option value="daniela">Daniela · Argentina</option>
+                  <option value="classic">Clásica · Sintética</option>
+                </select></label
+              >
+              <button type="button" id="sample">▶ Escuchar muestra</button>
+              <small id="voiceNotice" hidden role="status"></small>
+              <p id="privacy" hidden>
+                Alex requiere Azure Speech. Al probar o conectar, Microsoft
+                recibirá el texto que se va a leer. Puede generar cargos.
+              </p>
+              <label
+                >Velocidad (%)<input
+                  id="rate"
+                  type="number"
+                  value="100"
+                  min="60"
+                  max="160"
+              /></label>
+              <label
+                >Tono<input
+                  id="pitch"
+                  type="number"
+                  min="0"
+                  max="100"
+                  value="50"
+              /></label>
+              <label
+                >Probador de voz<input
+                  id="testText"
+                  value="¡Hola! Bienvenidos al directo."
+                  maxlength="140"
+              /></label>
+              <button type="button" id="tryVoice">▶ Reproducir</button>
+              <p id="testStatus" role="status"></p>
+              <div id="testLog"></div>
+              <label
+                >Silenciar palabras<input
+                  id="words"
+                  placeholder="Separa con comas"
+                  maxlength="180"
+              /></label>
+            </details>
+            <details id="rules">
+              <summary>Usuarios permitidos</summary>
+              <div id="groups"></div>
+              <p>
+                Desactiva Todos para filtrar. Basta con cumplir una categoría.
+                Los roles dependen de TikTok.
+              </p>
+              <label
+                >Nivel mínimo del equipo<input
+                  type="number"
+                  id="level"
+                  min="1"
+                  max="10000"
+                  value="1"
+              /></label>
+              <label
+                >Mejores donantes por regalos en esta sesión<input
+                  type="number"
+                  id="top"
+                  min="1"
+                  max="10000"
+                  value="3"
+              /></label>
+              <label
+                >Lista permitida<input
+                  id="list"
+                  maxlength="600"
+                  placeholder="@ana, @luis"
+              /></label>
+            </details>
+            <details>
+              <summary>Tipos de comentarios</summary>
+              <label
+                >Leer<select id="mode">
+                  <option value="any">Cualquier comentario</option>
+                  <option value="dot">Empiezan por punto (.)</option>
+                  <option value="slash">Empiezan por barra (/)</option>
+                  <option value="command">Empiezan por comando</option>
+                </select></label
+              >
+              <label
+                >Comando<input id="command" value="!tts" maxlength="24"
+              /></label>
+            </details>
+            <details>
+              <summary>Puntos por lectura</summary>
+              <label
+                >Modo<select id="paid">
+                  <option value="no">Gratis</option>
+                  <option value="yes">Descontar puntos</option>
+                </select></label
+              >
+              <label
+                >Saldo inicial por usuario<input
+                  id="initial"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  value="10"
+              /></label>
+              <label
+                >Coste por mensaje<input
+                  id="cost"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  value="5"
+              /></label>
+              <p>
+                Puntos de Voxzin por sesión. Sin saldo suficiente se omite el
+                comentario. No afecta a los avisos.
+              </p>
+            </details>
+          </fieldset>
+          <label
+            >Volumen <output>100%</output
+            ><input type="range" id="volume" value="100" aria-label="Volumen"
+          /></label>
+          <p>Para cambiar los filtros, detén la sesión.</p>
+        </section>
+      </div>
+      <div id="board" class="page" hidden>
+        <button class="back" data-go="home">‹ Volver al inicio</button>
+        <div class="pageTitle">
+          <span class="badge pink" data-icon="board"></span>
+          <h1>Ranking de likes</h1>
+        </div>
+        <div class="workspace">
+          <section class="view" id="boardView"></section>
+          <div class="stack">
+            <section>
+              <h2>Reducción automática</h2>
+              <label class="switch"
+                >Reducir puntos cada 10 s<input
+                  type="checkbox"
+                  data-setting="decay"
+              /></label>
+              <label
+                >Intensidad <b id="percentLabel"></b
+                ><input type="range" min="1" max="100" data-setting="percent"
+              /></label>
+              <p>
+                Los espectadores pueden recuperar posiciones enviando más
+                corazones.
+              </p>
+            </section>
+            <section>
+              <h2>Clasificación</h2>
+              <p>
+                Cuenta desde la conexión al LIVE, incluso si silencias la
+                lectura de likes.
+              </p>
+              <button id="clear">Restablecer lista</button>
+            </section>
+          </div>
+        </div>
+      </div>
+      <div id="timer" class="page" hidden>
+        <button class="back" data-go="home">‹ Volver al inicio</button>
+        <div class="pageTitle">
+          <span class="badge mint" data-icon="timer"></span>
+          <h1>Temporizador</h1>
+        </div>
+        <div class="workspace">
+          <div class="stack">
+            <section class="view" id="timerView"></section>
+            <section>
+              <div class="heading">
+                <h2>Control</h2>
+                <small id="clockState">En pausa</small>
+              </div>
+              <div class="pair">
+                <button class="primary" id="toggle">Iniciar</button
+                ><button data-action="reset">Restablecer</button>
+              </div>
+              <div class="step">
+                <button aria-label="Restar tiempo" data-action="minus">−</button
+                ><label
+                  >Pasos de (min)<input
+                    type="number"
+                    min="0.01"
+                    max="1440"
+                    step="any"
+                    data-setting="step" /></label
+                ><button aria-label="Sumar tiempo" data-action="plus">+</button>
+              </div>
+            </section>
+            <section>
+              <details>
+                <summary>Atajos de teclado</summary>
+                <p>
+                  Usa Alt y una letra con Voxzin en primer plano. Algunos atajos
+                  pueden estar reservados por el navegador.
+                </p>
+                <div id="shortcuts"></div>
+              </details>
+            </section>
+          </div>
+          <div class="stack">
+            <section>
+              <h2>Cuenta regresiva</h2>
+              <label
+                >Tiempo inicial (min)<input
+                  type="number"
+                  min="0.01"
+                  max="1440"
+                  step="any"
+                  data-setting="minutes"
+              /></label>
+              <label
+                >Al llegar a cero<select data-setting="end">
+                  <option value="stop">Detener en cero</option>
+                  <option value="message">Mostrar mensaje</option>
+                  <option value="hide">Ocultar reloj</option>
+                  <option value="bell">Aviso sonoro</option>
+                </select></label
+              >
+              <label id="messageLabel"
+                >Mensaje final<input maxlength="60" data-setting="message"
+              /></label>
+              <p>
+                Restablecer aplica el tiempo inicial. Puedes probar el reloj
+                antes de conectar.
+              </p>
+            </section>
+            <section>
+              <h2>Interacciones</h2>
+              <p>
+                Segundos por evento mientras el reloj corre. Usa valores
+                negativos para restar o decimales para sumar fracciones.
+              </p>
+              <div class="pair" id="rates"></div>
+              <label class="switch"
+                >Usar multiplicador<input type="checkbox" data-setting="boost"
+              /></label>
+              <label
+                >Multiplicar por<input
+                  type="number"
+                  data-setting="factor"
+                  min="0.1"
+                  max="100"
+                  step="any"
+              /></label>
+            </section>
+          </div>
+        </div>
+      </div>
+      <aside id="alert" hidden role="status">
+        <strong>🎁 Nuevo regalo</strong>
+        <div id="giftText"></div>
+      </aside>
+      <footer>
+        Usa auriculares · La reproducción en segundo plano depende del
+        dispositivo y de TikTok.
+      </footer>
+    </main>
+  </body>
 </html>

@@ -67,9 +67,21 @@ export function connect(s, Client = TikTokLiveConnection) {
     }
     live.on("error", failure);
     live.on("disconnected", failure);
-    for (const kind of ["chat", "follow", "gift", "member", "like"]) {
+    for (const kind of [
+      "chat",
+      "follow",
+      "gift",
+      "member",
+      "like",
+      "share",
+      "subNotify",
+      "superFanJoin",
+    ]) {
       live.on(kind, (d) => {
-        if (active === live) receive(kind, d);
+        if (active !== live) return;
+        s.studio?.event(kind, d);
+        if (!["share", "subNotify", "superFanJoin"].includes(kind))
+          receive(kind, d);
       });
     }
     live

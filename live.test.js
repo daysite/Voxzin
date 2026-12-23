@@ -56,6 +56,7 @@ test(
     t.after(() => p.kill());
     await once(p.stdout, "data");
     const base = "http://127.0.0.1:38917/sessions";
+    const sources = [];
     async function open(words) {
       const r = await fetch(base, {
         method: "POST",
@@ -63,13 +64,27 @@ test(
         body: JSON.stringify({ user: "luna", kinds: ["chat"], words }),
       });
       assert.equal(r.status, 201);
-      return base + "/" + (await r.json()).id;
+      const { widgets, id } = await r.json();
+      const url = new URL("/widgets/" + widgets.board + "/board", base);
+      sources.push(url);
+      const result = await (await fetch(url)).json();
+      assert.deepEqual(result.rows, []);
+      assert.equal(result.id, undefined);
+      assert.equal((await fetch(url, { method: "DELETE" })).status, 404);
+      assert.equal(
+        (await fetch(new URL("/widgets/" + widgets.board + "/timer", base)))
+          .status,
+        404,
+      );
+      return base + "/" + id;
     }
     const a = await open("luna"),
       b = await open("");
     assert.notEqual(a, b);
     const muted = await fetch(a + "/radio.mp3");
     const radio = await fetch(b + "/radio.mp3");
+    for (const url of sources)
+      assert.equal((await (await fetch(url)).json()).rows[0].score, 12);
     const reader = radio.body.getReader(),
       chunks = [];
     let size = 0;
@@ -92,6 +107,7 @@ test(
       assert.equal((await fetch(url, { method: "DELETE" })).status, 204);
       assert.equal((await fetch(url)).status, 404);
     }
+    for (const url of sources) assert.equal((await fetch(url)).status, 404);
     await muted.body.cancel();
     await reader.cancel();
   },

@@ -6,7 +6,8 @@ import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
 import { Worker } from "node:worker_threads";
-import { readFileSync } from "node:fs";
+import { studio } from "./studio.js";
+import { readFileSync, readdirSync } from "node:fs";
 import { connect } from "./live.js";
 const port = Number(process.env.SERVER_PORT || process.env.PORT || 3000);
 const ffmpeg =
@@ -19,6 +20,13 @@ const assets = new Map(
     "index.html": "text/html",
     "app.js": "text/javascript",
     "style.css": "text/css",
+    "studio.css": "text/css",
+    ...Object.fromEntries(
+      readdirSync("web/fonts").map((name) => [
+        "fonts/" + name,
+        name.endsWith(".woff2") ? "font/woff2" : "text/plain",
+      ]),
+    ),
     "dave.mp3": "audio/mpeg",
     "claude.mp3": "audio/mpeg",
     "daniela.mp3": "audio/mpeg",
@@ -42,6 +50,11 @@ function create(options) {
     expire;
   const s = {
     user: options.user,
+    studio: studio(options.studio),
+    widgets: {
+      timer: randomBytes(24).toString("hex"),
+      board: randomBytes(24).toString("hex"),
+    },
     rules: options.rules,
     state: "Conectando…",
     voice: options.voice,
@@ -236,7 +249,7 @@ export const server = http
         let body = "";
         for await (const chunk of req) {
           body += chunk;
-          if (body.length > 2048) return reply(413);
+          if (body.length > 8192) return reply(413);
         }
         const o = JSON.parse(body);
         Object.assign(o, settings(o));
@@ -293,21 +306,59 @@ export const server = http
           .filter(Boolean);
         if (rooms.size >= Number(process.env.MAX_SESSIONS || 8))
           return reply(429);
-        return reply(201, { id: create(o) });
+        const id = create(o);
+        const room = rooms.get(id);
+        return reply(201, {
+          id,
+          widgets: { ...room.widgets, origin: process.env.WEB_ORIGIN },
+          studio: room.studio.snapshot(),
+        });
       } catch {
         return reply(400);
       }
     }
     const [, route, id, file] = path.split("/");
+    if (
+      route === "widgets" &&
+      req.method === "GET" &&
+      (file === "board" || file === "timer")
+    ) {
+      for (const room of rooms.values())
+        if (room.widgets[file] === id)
+          return reply(200, room.studio.snapshot(file));
+      return reply(404);
+    }
     const s = route === "sessions" && rooms.get(id);
     if (!s) return reply(404);
+    if (file === "studio" && req.method === "POST") {
+      if (!req.headers["content-type"]?.startsWith("application/json"))
+        return reply(415);
+      try {
+        let body = "";
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 8192) return reply(413);
+        }
+        const { action, value } = JSON.parse(body);
+        if (rooms.get(id) !== s) return reply(404);
+        if (!s.studio.command(action, value)) return reply(400);
+        return reply(200, s.studio.snapshot());
+      } catch {
+        return reply(400);
+      }
+    }
     if (req.method === "DELETE") {
       s.stop();
       return reply(204);
     }
     if (req.method !== "GET") return reply(405);
     if (file === "radio.mp3") return s.play(res);
-    reply(200, { state: s.state, voice: s.voice, events: s.events });
+    reply(200, {
+      state: s.state,
+      voice: s.voice,
+      events: s.events,
+      studio: s.studio.snapshot(),
+    });
   })
   .listen(port, process.env.NGROK_AUTHTOKEN ? "127.0.0.1" : "0.0.0.0", () =>
     console.log("Voxzin activo en el puerto", port),

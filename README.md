@@ -79,3 +79,12 @@ npm ci --include=dev && npm start
 El servidor usa SERVER_PORT, después PORT y por último 3000. Comprueba que la consola muestre el puerto asignado en Red. Si el Egg no proporciona SERVER_PORT, añade el puerto real al comando, por ejemplo `npm ci --include=dev && SERVER_PORT=24567 npm start`. En Linux x64, si falta FFmpeg, se utiliza el binario incluido por npm.
 
 Para las apps pide al hosting un subdominio HTTPS con proxy inverso al puerto asignado, sin buffering y con soporte para streaming MP3 continuo. Un alias DNS por sí solo no proporciona HTTPS.
+
+## Menú ☰ y herramientas de emisión
+
+- En **Voz y filtros** se elige qué escuchar. El ranking y el reloj reciben las interacciones aunque su lectura esté desactivada.
+- **Ranking** suma los likes de cada cuenta desde la conexión. Puedes reducir los puntos cada 10 segundos o restablecer la lista. «Ver ejemplo» solo cambia la vista local.
+- **Temporizador** empieza en pausa en cada nueva sesión. Pulsa Iniciar después de conectar. Solo se aplican interacciones mientras corre el reloj. Por ejemplo, 0,05 por like añade un segundo por cada 20 likes y −5 por comentario resta cinco segundos. El valor por moneda usa el valor del regalo comunicado por TikTok y cuenta las rachas al finalizar. El multiplicador afecta a las interacciones. Los atajos Alt + letra funcionan con Voxzin en primer plano y fuera de los campos de edición. La campana suena en el panel.
+- **Personalizar** guarda el diseño en el dispositivo. Tras conectar, copia el enlace de cada herramienta en una fuente de navegador de OBS o TikTok LIVE Studio. Cada enlace permite ver una sola superposición y caduca al cerrar la sesión. Cámbialo en la siguiente transmisión.
+
+Actualiza tanto la web como el servidor Node. En Pterodactyl sincroniza el repositorio completo (incluidos studio.js, desk.js y web/fonts), conserva tu .env y reinicia con el comando de [despliegue](DEPLOY.md). WEB_ORIGIN debe apuntar a la web de producción que usa esta misma API. Sin WEB_ORIGIN, los enlaces se abren directamente en el servidor Node.

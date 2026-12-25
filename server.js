@@ -60,11 +60,11 @@ function create(options) {
     voice: options.voice,
     events,
     queue,
-    add(kind, raw, messageId, comment) {
+    add(kind, raw, messageId, comment, omitName) {
       if (!raw || !options.kinds.includes(kind)) return;
       const text = cleanText(raw);
       const spoken =
-        kind === "chat" && options.readNames !== true
+        kind === "chat" && (options.readNames !== true || omitName)
           ? cleanText(comment)
           : text;
       const key =

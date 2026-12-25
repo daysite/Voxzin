@@ -344,6 +344,65 @@ test("Conserva el autor en actividad y separa el mensaje para la voz", () => {
     "Ana dijo Sol dijo él dijo hola",
     "42",
     "él dijo hola",
+    false,
   ]);
   assert.equal(events[1][1], "Ana dijo Sol envió 1 rosa");
+});
+
+test("Limpia adornos sin deletrear nombres ni perder acentos", () => {
+  for (const [nickname, expected] of [
+    ["꧁༒𝓙•𝓸•𝓼•é༒꧂™", "José"],
+    ["🌙 Ł ✨ 𝓛𝓾𝓷𝓪9999", "Luna"],
+    ["M\u200ba\u0336ri\u0301a🔥", "María"],
+    ["『㊗』✨", "ale"],
+  ])
+    assert.equal(
+      phrase("follow", { user: { nickname, uniqueId: "ale_123" } }),
+      expected + " te sigue. ¡Gracias!",
+    );
+});
+
+test("Ignora repeticiones del mismo usuario sin cobrar puntos y sin silenciar a otros", () => {
+  let now = 0;
+  const heard = [];
+  const receive = chatRules(
+    { paid: true, initial: 15, cost: 5 },
+    (kind, text, id, comment, omit) => {
+      heard.push(omit ? comment : text);
+      return true;
+    },
+    () => now,
+  );
+  const send = (id, comment, msgId) =>
+    receive("chat", {
+      user: { nickname: "⭐Sol⭐", userId: id },
+      comment,
+      msgId,
+    });
+  send(1, "Hola", 1);
+  now = 100;
+  send(1, "¡HOLAAA! 💕", 2);
+  send(1, "Hola", 3);
+  send(1, "Qué tal", 4);
+  send(2, "Hola", 5);
+  now = 12000;
+  send(1, "Hola", 6);
+  assert.deepEqual(heard, [
+    "Sol dijo Hola",
+    "Qué tal",
+    "Sol dijo Hola",
+    "Sol dijo Hola",
+  ]);
+});
+
+test("Sin nombre legible se escucha solo el comentario", () => {
+  const receive = chatRules({}, (kind, text, id, comment, omit) => {
+    assert.equal(omit, true);
+    assert.equal(comment, "buenas");
+    return true;
+  });
+  receive("chat", {
+    user: { nickname: "⚡🔥", uniqueId: "12345" },
+    comment: "buenas",
+  });
 });

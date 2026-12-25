@@ -1,23 +1,17 @@
 import { TikTokLiveConnection } from "tiktok-live-connector";
-// Normaliza tipografías y conserva los acentos antes de quitar adornos.
 function cleanName(value) {
-  const words = String(value || "")
+  const name = String(value || "")
     .replace(/[™℠℡№]/gu, "")
     .normalize("NFKC")
-    .replace(/[\p{M}\p{Cf}]/gu, "")
-    .replace(/[^a-záéíóúüñ]+/giu, " ")
-    .trim()
-    .replace(/(?<!\S)(?:[a-záéíóúüñ] ){2,}[a-záéíóúüñ](?!\S)/giu, (run) =>
-      run.replaceAll(" ", ""),
+    .replace(/[\p{Cf}\p{Me}\u0335-\u0338\uFE00-\uFE0F]/gu, "")
+    // Une letras separadas por adornos sin unir palabras ni iniciales con espacios.
+    .replace(/(?<!\p{L})\p{L}(?:[^\p{L}\p{N}\s]+\p{L}){2,}(?!\p{L})/gu, (run) =>
+      run.replace(/[^\p{L}]/gu, ""),
     )
-    .replace(/(.)\1{3,}/giu, "$1")
-    .split(" ");
-  return words
-    .filter((word) => word.length > 1 || words.length === 1)
-    .slice(0, 3)
-    .join(" ")
-    .slice(0, 30)
+    .replace(/[^\p{L}\p{M}0-9]+/gu, " ")
+    .replace(/[0-9]{4,}/g, " ")
     .trim();
+  return /\p{L}/u.test(name) ? Array.from(name).slice(0, 30).join("") : "";
 }
 
 function chatParts(d) {
@@ -27,21 +21,18 @@ function chatParts(d) {
     .replace(/(^|\s)@[\w.]+/gu, " ")
     .trim();
   if (!/[\p{L}\p{N}]/u.test(comment)) return;
-  const name = speaker(d);
-  return {
-    text: (name || "Alguien") + " dijo " + comment,
-    comment,
-    anonymous: !name,
-  };
+  return { text: speaker(d) + " dijo " + comment, comment };
 }
 
 function speaker(d) {
-  return cleanName(d.user?.nickname) || cleanName(d.user?.uniqueId);
+  return (
+    cleanName(d.user?.nickname) || cleanName(d.user?.uniqueId) || "Alguien"
+  );
 }
 
 export function phrase(type, d) {
   if (type === "chat") return chatParts(d)?.text;
-  const who = speaker(d) || "Alguien";
+  const who = speaker(d);
   switch (type) {
     case "follow":
       return who + " te sigue. ¡Gracias!";
@@ -119,10 +110,7 @@ export function connect(s, Client = TikTokLiveConnection) {
 }
 
 // Los saldos y la clasificación duran una sesión, incluidas sus reconexiones.
-export function chatRules(config = {}, add, clock = Date.now) {
-  // Solo se registran lecturas aceptadas, sin afectar regalos ni métricas.
-  const recent = new Map();
-  const cooldown = 12000;
+export function chatRules(config = {}, add) {
   const {
     groups = ["all"],
     mode = "any",
@@ -195,33 +183,11 @@ export function chatRules(config = {}, add, clock = Date.now) {
     const remaining = balance.get(id) ?? initial;
     if (paid && (!id || remaining < cost)) return;
     const parts = chatParts({ ...d, comment });
-    if (!parts) return;
-    const now = clock();
-    const author = id || u.nickname;
-    const normalized = parts.comment
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, " ")
-      .trim()
-      .replace(/(\p{L})\1{2,}/gu, "$1");
-    const duplicate = JSON.stringify([author, normalized]);
-    const nameKey = "name:" + author;
-    if (author && now - recent.get(duplicate) < cooldown) return;
-    const omitName = parts.anonymous || now - recent.get(nameKey) < cooldown;
     if (
-      !add(
-        "chat",
-        parts.text,
-        d.common?.msgId || d.msgId,
-        parts.comment,
-        omitName,
-      )
+      parts &&
+      add("chat", parts.text, d.common?.msgId || d.msgId, parts.comment) &&
+      paid
     )
-      return;
-    if (paid) balance.set(id, remaining - cost);
-    if (author) {
-      recent.set(duplicate, now);
-      if (!omitName) recent.set(nameKey, now);
-      while (recent.size > 1000) recent.delete(recent.keys().next().value);
-    }
+      balance.set(id, remaining - cost);
   };
 }

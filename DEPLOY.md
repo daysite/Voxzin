@@ -10,7 +10,7 @@ En caso contrario, comprueba que el hosting permita ngrok, procesos Node.js pers
 
 ## 2. Vercel
 
-1. En [New Project](https://vercel.com/new) importa DevAlexzin/Voxzin, rama main, directorio raíz del repositorio. Selecciona **Other** y Node 24. Deja las opciones de compilación sin sobrescribir. vercel.json instala las dependencias, ejecuta npm run build:vercel y publica dist.
+1. En [New Project](https://vercel.com/new) importa daysite/Voxzin, rama main, directorio raíz del repositorio. Selecciona **Other** y Node 24. Deja las opciones de compilación sin sobrescribir. vercel.json instala las dependencias, ejecuta npm run build:vercel y publica dist.
 2. En Environment Variables añade **VOXZIN_API_URL** para Production. Su valor debe ser el origen público completo del servidor, por ejemplo `https://nombre-asignado.ngrok-free.app`. Usa el sufijo exacto que recibiste. Sin barra final, puerto interno ni ruta. Solo se publica esta URL. Nunca pongas claves o tokens en este campo.
 3. Pulsa Deploy. Copia el origen de producción estable, por ejemplo `https://mi-voxzin.vercel.app`. No uses el enlace de vista previa de un commit. Si cambias variables, vuelve a desplegar.
 4. Si omites VOXZIN_API_URL, Vercel usará el dominio público de Voxzin definido en `client.js`. Verifica el destino antes de publicar.
@@ -22,7 +22,7 @@ Usa una instancia vacía de Node.js 24 en Linux. No reinstales sobre AlexAi2. En
 | Campo | Valor |
 |---|---|
 | Aplicación que deseas ejecutar | ninguno |
-| Git Repo Manual | https://github.com/DevAlexzin/Voxzin.git |
+| Git Repo Manual | https://github.com/daysite/Voxzin.git |
 | Rama de instalación | main |
 | Archivo principal | server.js |
 | Archivos subidos por el usuario | Desactivado para instalar desde Git |

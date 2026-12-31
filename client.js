@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { mountDesk, overlay } from "./desk.js";
 // El servidor Node sirve la web en su propio origen. Capacitor y Vercel usan la API pública.
-const publicAPI = "https://rocker-stunner-reprocess.ngrok-free.dev";
+const publicAPI = "https://aqueduct-viewer-smudgy.ngrok-free.dev";
 const remote =
   typeof VOXZIN_REMOTE === "undefined"
     ? Capacitor.isNativePlatform()

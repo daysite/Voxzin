@@ -36,7 +36,7 @@ Deja que el panel clone el repositorio. Algunos Eggs solo clonan en la instalaci
 ```dotenv
 WEB_ORIGIN=https://TU-PROYECTO.vercel.app
 
-NGROK_DOMAIN=TU_SUBDOMINIO_ASIGNADO_POR_NGROK
+NGROK_DOMAIN=aqueduct-viewer-smudgy.ngrok-free.dev
 NGROK_AUTHTOKEN=TU_TOKEN_DE_NGROK
 ```
 

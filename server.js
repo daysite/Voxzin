@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
 import { Worker } from "node:worker_threads";
 import { studio } from "./studio.js";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { connect } from "./live.js";
 const port = Number(process.env.SERVER_PORT || process.env.PORT || 3000);
 const ffmpeg =
@@ -15,6 +15,11 @@ const ffmpeg =
     ? "ffmpeg"
     : createRequire(import.meta.url)("@ffmpeg-installer/ffmpeg").path;
 const rooms = new Map();
+// Una instalación desde Git no incluye el bundle generado.
+if (!existsSync("web/app.js")) {
+  const { build } = await import("esbuild");
+  await build({ entryPoints: ["client.js"], bundle: true, outfile: "web/app.js" });
+}
 const assets = new Map(
   Object.entries({
     "index.html": "text/html",

@@ -18,6 +18,9 @@
     "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
     "@capacitor/ios": "^7.6.11",
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@ngrok/ngrok": "^1.8.1",
+    "esbuild": "^0.28.2",
     "mespeak": "^2.0.2",
     "sherpa-onnx-node": "1.13.8",
     "tar": "^8.1.10",
@@ -26,9 +29,6 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
-    "@ffmpeg-installer/ffmpeg": "^1.1.0",
-    "@ngrok/ngrok": "^1.8.1",
-    "esbuild": "^0.28.2",
     "prettier": "^3.10.3"
   }
 }

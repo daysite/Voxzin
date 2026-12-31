@@ -24,10 +24,12 @@ Usa una instancia vacía de Node.js 24 en Linux. No reinstales sobre AlexAi2. En
 | Aplicación que deseas ejecutar | ninguno |
 | Git Repo Manual | https://github.com/daysite/Voxzin.git |
 | Rama de instalación | main |
-| Archivo principal | server.js |
+| Archivo principal | arranque.js |
 | Archivos subidos por el usuario | Desactivado para instalar desde Git |
 | Actualización automática | Desactivada para controlar cuándo se ejecuta código nuevo con tus claves |
 | Comando de ejecución | `npm ci --include=dev && npm run ptero` |
+
+Si solo puedes elegir el archivo principal, usa `arranque.js` con Node 24 y las dependencias instaladas. Este archivo carga `.env`, genera `web/app.js`, prepara las voces e inicia el servidor con el túnel configurado. Si el panel acepta el comando de ejecución de la tabla, basta con ese comando.
 
 Deja que el panel clone el repositorio. Algunos Eggs solo clonan en la instalación inicial. Si la consola reclama WEB_ORIGIN, detén el servidor y completa la configuración. Verifica que package.json y pterodactyl.js estén en Files. Tras la instalación, crea un archivo llamado exactamente `.env` junto a package.json. También puedes usar variables privadas del panel. Sustituye todos los marcadores.
 

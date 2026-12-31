@@ -70,7 +70,7 @@ Las pruebas de npm ejercitan eventos simulados, reconexión, aislamiento, filtro
 
 ## Prueba local en Pterodactyl sin protección (solo en red privada)
 
-Usa una instancia vacía. En Git Repo Manual indica https://github.com/daysite/Voxzin.git, rama main, aplicación ninguno, archivo principal server.js y archivos subidos por el usuario desactivados. Comando de ejecución:
+Usa una instancia vacía. En Git Repo Manual indica https://github.com/daysite/Voxzin.git, rama main, aplicación ninguno, archivo principal arranque.js y archivos subidos por el usuario desactivados. Comando de ejecución:
 
 ```sh
 npm ci --include=dev && npm start
